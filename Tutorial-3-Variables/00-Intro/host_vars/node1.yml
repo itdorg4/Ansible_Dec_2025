@@ -1,0 +1,2 @@
+# (4) HOST_VARS  -> applies only to node1
+intro_from_host_vars: "I come from host_vars/node1.yml (only node1 has me)"

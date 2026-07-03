@@ -1,0 +1,18 @@
+---
+# The config file (ansible.cfg) holds SETTINGS, not general play variables.
+# e.g. remote_user, private_key_file, inventory path.
+# These act as the lowest-level connection defaults.
+- name: Config-file settings
+  hosts: web
+  tasks:
+    - name: The user Ansible connects as (comes from ansible.cfg remote_user)
+      debug:
+        var: ansible_user
+
+    - name: Prove it on the remote host
+      command: id -un
+      register: r
+
+    - name: Effective remote user
+      debug:
+        var: r

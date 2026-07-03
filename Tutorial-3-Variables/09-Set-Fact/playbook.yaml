@@ -1,0 +1,23 @@
+---
+# `set_fact` creates/updates a variable during the run.
+# It persists for the rest of the play and beats almost everything (except -e).
+- name: set_fact demo
+  hosts: web
+  vars:
+    base_name: app
+  tasks:
+    - name: Build a value from other vars/facts
+      set_fact:
+        full_name: "{{ base_name }}-{{ ansible_facts['distribution'] | lower }}"
+
+    - name: Use it
+      debug:
+        var: full_name
+
+    - name: set_fact can override an existing var
+      set_fact:
+        base_name: "overridden"
+
+    - name: base_name is now changed for the rest of the play
+      debug:
+        var: base_name

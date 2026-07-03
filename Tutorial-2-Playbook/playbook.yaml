@@ -1,0 +1,25 @@
+---
+- name: First playbook - install and start nginx
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: true
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx is running and enabled
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Deploy index.html
+      copy:
+        content: "Hello from {{ inventory_hostname }}\n"
+        dest: /var/www/html/index.html

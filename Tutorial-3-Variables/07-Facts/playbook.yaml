@@ -1,0 +1,23 @@
+---
+# Facts = system data Ansible auto-gathers from each host (read-only).
+# Access via ansible_facts['key'] (or the older ansible_<key> form).
+- name: Facts demo
+  hosts: web
+  # gather_facts: true is the default
+  tasks:
+    - name: Common facts
+      debug:
+        msg:
+          - "os        : {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "hostname  : {{ ansible_facts['hostname'] }}"
+          - "ip        : {{ ansible_facts['default_ipv4']['address'] | default('n/a') }}"
+          - "cpus      : {{ ansible_facts['processor_vcpus'] }}"
+          - "memory MB : {{ ansible_facts['memtotal_mb'] }}"
+
+    - name: Define your own persistent fact
+      set_fact:
+        deployment_id: "{{ inventory_hostname }}-web"
+
+    - name: Custom fact
+      debug:
+        var: deployment_id

@@ -1,0 +1,2 @@
+# (3) GROUP_VARS  -> applies to every host in group "web"
+intro_from_group_vars: "I come from group_vars/web.yml"

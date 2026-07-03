@@ -1,0 +1,5 @@
+---
+# group_vars/web.yaml -> only the 'web' group.
+# A specific group OVERRIDES 'all' for the same variable.
+banner: "web banner from group_vars/web (overrides all)"
+web_port: 80

@@ -1,0 +1,14 @@
+---
+# Variables defined directly inside the inventory file (hosts.yml).
+# - group vars  -> under the group's `vars:` key
+# - host vars   -> next to the host under its name
+- name: Inventory-file variables
+  hosts: web
+  tasks:
+    - name: Group var (same for every host)
+      debug:
+        msg: "env={{ env_name }} owner={{ owner }}"
+
+    - name: Host var (different per host)
+      debug:
+        msg: "{{ inventory_hostname }} is the {{ role_tag }} node"

@@ -1,0 +1,5 @@
+---
+# host_vars/node1.yaml -> applies to node1 only.
+# host_vars beat every group_vars.
+node_role: primary
+max_conns: 500

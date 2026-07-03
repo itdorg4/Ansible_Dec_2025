@@ -1,0 +1,2 @@
+# (6) VARS_FILES  -> variables loaded from an external file
+intro_from_vars_file: "I come from vars/extra.yml"

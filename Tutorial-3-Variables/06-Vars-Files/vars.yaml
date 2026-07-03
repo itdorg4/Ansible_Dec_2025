@@ -1,0 +1,8 @@
+---
+# A plain vars file loaded by the play via `vars_files:`.
+# Keeps big/secret var sets out of the playbook.
+db_host: db.internal
+db_port: 5432
+feature_flags:
+  - search
+  - export

@@ -1,0 +1,17 @@
+---
+# group_vars/ is a folder next to the playbook.
+# A file named after a group applies to that group; 'all' applies to everyone.
+- name: group_vars demo
+  hosts: web
+  tasks:
+    - name: From group_vars/all
+      debug:
+        var: timezone
+
+    - name: banner is set in BOTH all and web, so web wins
+      debug:
+        var: banner
+
+    - name: Only in group_vars/web
+      debug:
+        var: web_port

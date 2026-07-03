@@ -1,0 +1,24 @@
+---
+# `register` captures a task's result into a variable you can use later.
+- name: Registered vars demo
+  hosts: web
+  
+
+  
+  tasks:
+    - name: Run a command
+      command: uptime -p
+      register: uptime_result
+
+    - name: Inspect the whole result object
+      debug:
+        var: uptime_result
+
+    - name: Use one field
+      debug:
+        msg: "{{ inventory_hostname }} has been up {{ uptime_result.stdout }}"
+
+    - name: Use rc / changed in a condition
+      debug:
+        msg: "Command succeeded"
+      when: uptime_result.rc == 0

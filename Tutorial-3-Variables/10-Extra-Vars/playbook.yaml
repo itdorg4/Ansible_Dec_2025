@@ -1,0 +1,14 @@
+---
+# Extra vars are passed on the CLI with -e and ALWAYS win.
+# Here 'release' has a default via the `default()` filter so the play still
+# runs without -e; pass -e to override it.
+- name: extra vars demo
+  hosts: web
+  tasks:
+    - name: Value (override me with -e)
+      debug:
+        msg: "release = {{ release | default('none - pass -e release=1.0') }}"
+
+    - name: Extra vars can also come from a file
+      debug:
+        msg: "You can pass -e @somefile.yml too"

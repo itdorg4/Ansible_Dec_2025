@@ -1,0 +1,17 @@
+---
+# Load variables from an external file with `vars_files:`.
+# Also shown: include_vars, which loads a file DURING task execution.
+- name: vars_files demo
+  hosts: web
+  vars_files:
+    - vars.yaml
+
+  tasks:
+    - name: Values loaded from vars.yaml
+      debug:
+        msg: "{{ db_host }}:{{ db_port }} flags={{ feature_flags | join(',') }}"
+
+    - name: Load another file at runtime (conditionally, if you want)
+      include_vars:
+        file: vars.yaml
+      # e.g. when: ansible_facts['os_family'] == 'Debian'

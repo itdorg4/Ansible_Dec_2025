@@ -1,0 +1,9 @@
+---
+# host_vars/ is a folder next to the playbook. File name = host name.
+# Only node1 has a file here, so node2 shows the default.
+- name: host_vars demo
+  hosts: web
+  tasks:
+    - name: Per-host value (node2 falls back to default)
+      debug:
+        msg: "{{ inventory_hostname }} role={{ node_role | default('(none)') }} max_conns={{ max_conns | default('(none)') }}"

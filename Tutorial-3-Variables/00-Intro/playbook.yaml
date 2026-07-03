@@ -1,0 +1,145 @@
+---
+# ============================================================================
+# 00 · INTRO — one playbook that PRINTS every kind of variable.
+# Each variable has a UNIQUE name so you can tell exactly where it came from.
+# The number in each name (1..10) matches the folder that teaches it in depth.
+# ============================================================================
+- name: Intro — print every kind of variable
+  hosts: web
+
+  # (6) VARS_FILES — pull variables in from an external file
+  vars_files:
+    - vars/extra.yml
+
+  # (5) PLAY VARS — defined right here in the play. One of EVERY data type:
+  vars:
+    intro_string: "hello ansible"                 # string
+    intro_number: 42                              # integer
+    intro_float: 3.14                             # float
+    intro_boolean: true                           # boolean
+    intro_null: null                              # null / None
+    intro_list:                                   # list
+      - alpha
+      - beta
+      - gamma
+    intro_dict:                                   # dictionary / map
+      name: node
+      role: web
+      ports: [80, 443]
+    intro_nested:                                 # nested list of dicts
+      - { user: alice, admin: true }
+      - { user: bob, admin: false }
+    intro_templated: "user is {{ ansible_user }}" # a var built from another var
+
+  tasks:
+    # # ---------------------------------------------------------------- data types
+    # - name: "TYPE · string"
+    #   debug:
+    #     var: intro_string
+
+    # - name: "TYPE · number (int)"
+    #   debug:
+    #     var: intro_number
+
+    # - name: "TYPE · float"
+    #   debug:
+    #     var: intro_float
+
+    # - name: "TYPE · boolean"
+    #   debug:
+    #     var: intro_boolean
+
+    # - name: "TYPE · null"
+    #   debug:
+    #     var: intro_null
+
+    # - name: "TYPE · list"
+    #   debug:
+    #     var: intro_list
+
+    # - name: "TYPE · list — one element by index"
+    #   debug:
+    #     msg: "first item = {{ intro_list[0] }}"
+
+    # - name: "TYPE · dict"
+    #   debug:
+    #     var: intro_dict
+
+    # - name: "TYPE · dict — one key"
+    #   debug:
+    #     msg: "role = {{ intro_dict.role }} , first port = {{ intro_dict.ports[0] }}"
+
+    # - name: "TYPE · nested (list of dicts)"
+    #   debug:
+    #     var: intro_nested
+
+    # - name: "TYPE · templated (var inside a var)"
+    #   debug:
+    #     var: intro_templated
+
+    # ------------------------------------------------------------- by SOURCE
+    - name: "SOURCE 2 · inventory group var (hosts.yml)"
+      debug:
+        var: intro_from_inventory_group
+
+    - name: "SOURCE 3 · group_vars/web.yml"
+      debug:
+        var: intro_from_group_vars
+
+    - name: "SOURCE 4 · host_vars/node1.yml (node2 shows 'not defined')"
+      debug:
+        var: intro_from_host_vars
+
+    - name: "SOURCE 5 · play vars (defined above)"
+      debug:
+        var: intro_string
+
+    - name: "SOURCE 6 · vars_files (vars/extra.yml)"
+      debug:
+        var: intro_from_vars_file
+
+    # # (7) FACTS — auto-gathered facts about the remote machine
+    # - name: "SOURCE 7 · fact (auto-gathered)"
+    #   debug:
+    #     msg: >-
+    #       os={{ ansible_facts['distribution'] }}
+    #       {{ ansible_facts['distribution_version'] }} ,
+    #       arch={{ ansible_facts['architecture'] }} ,
+    #       cpus={{ ansible_facts['processor_vcpus'] }}
+
+    # # (8) REGISTERED VARS — capture the output of a task
+    # - name: Run a command to capture
+    #   command: uptime -p
+    #   register: intro_registered
+
+    # - name: "SOURCE 8 · registered var (task output)"
+    #   debug:
+    #     msg: "stdout = {{ intro_registered.stdout }} (rc={{ intro_registered.rc }})"
+
+    # # (9) SET_FACT — build a brand-new var at runtime
+    # - name: Compute a value
+    #   set_fact:
+    #     intro_set_fact: "{{ intro_string | upper }} on {{ inventory_hostname }}"
+
+    # - name: "SOURCE 9 · set_fact (computed at runtime)"
+    #   debug:
+    #     var: intro_set_fact
+
+    # # (10) EXTRA VARS — passed on the CLI with -e (highest precedence)
+    # #      Run:  ansible-playbook playbook.yaml -e "intro_extra=from-cli"
+    # - name: "SOURCE 10 · extra var (-e), if provided"
+    #   debug:
+    #     msg: "intro_extra = {{ intro_extra | default('(not passed — use -e intro_extra=...)') }}"
+
+    # # ------------------------------------------------------------- MAGIC vars
+    # # Special variables Ansible always defines for you.
+    # - name: "MAGIC · inventory_hostname"
+    #   debug:
+    #     var: inventory_hostname
+
+    # - name: "MAGIC · group_names / groups / play_hosts"
+    #   debug:
+    #     msg: >-
+    #       this host is in groups {{ group_names }} ;
+    #       group 'web' contains {{ groups['web'] }} ;
+    #       hosts in this play = {{ ansible_play_hosts }}

@@ -1,0 +1,24 @@
+---
+# Variables defined inside the play itself.
+# `vars:`      -> static values
+# `vars_prompt:` -> ask interactively at runtime
+- name: Play-level vars
+  hosts: web
+  vars:
+    app_name: myapp
+    app_version: "1.4.2"
+
+  vars_prompt:
+    - name: deploy_env
+      prompt: "Which environment? (dev/prod)"
+      private: false
+      default: dev
+
+  tasks:
+    - name: Static play vars
+      debug:
+        msg: "Deploying {{ app_name }} v{{ app_version }}"
+
+    - name: Prompted var
+      debug:
+        var: deploy_env

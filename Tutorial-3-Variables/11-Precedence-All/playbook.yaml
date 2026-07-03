@@ -1,0 +1,42 @@
+---
+# =====================================================================
+# ALL sources together. `precedence_demo` is defined at every level.
+# The number in each value = its precedence rank (higher = wins).
+#
+#   ansible-playbook playbook.yaml
+#   ansible-playbook playbook.yaml -e "precedence_demo='10. extra vars (-e) ALWAYS win'"
+# =====================================================================
+- name: Precedence — all sources
+  hosts: web
+
+  # play var
+  vars:
+    precedence_demo: "7. play vars"
+
+  # vars_files (beats play vars)
+  vars_files:
+    - extra_vars.yaml
+
+  tasks:
+    # node1 has host_vars; node2 doesn't -> compare the two hosts' output.
+    - name: "Winner at play level (before task-level overrides)"
+      debug:
+        var: precedence_demo
+
+    - name: "Task var beats everything above"
+      debug:
+        var: precedence_demo
+      vars:
+        precedence_demo: "9. task vars"
+
+    - name: set_fact persists for the rest of the play
+      set_fact:
+        precedence_demo: "9b. set_fact"
+
+    - name: "Value after set_fact"
+      debug:
+        var: precedence_demo
+
+    - name: "Pass -e and re-run: extra vars beat even set_fact"
+      debug:
+        msg: 'Re-run with -e "precedence_demo=..." to see 10 win'
