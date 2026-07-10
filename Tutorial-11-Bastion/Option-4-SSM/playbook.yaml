@@ -1,0 +1,17 @@
+---
+# Same tasks as the SSH options -- only the CONNECTION differs (aws_ssm, no SSH).
+- name: Configure private hosts over SSM (no SSH)
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Confirm we reached the host over SSM
+      debug:
+        msg: "Reached {{ inventory_hostname }} (instance {{ ansible_host }}) via SSM — no SSH, no port 22"
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true

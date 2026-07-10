@@ -1,0 +1,16 @@
+---
+# Identical in all three Option folders -- ONLY the connection method differs.
+- name: Configure private hosts through the bastion
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Confirm we reached a private host
+      debug:
+        msg: "Reached {{ inventory_hostname }} ({{ ansible_host }}) via the bastion"
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true

@@ -1,0 +1,35 @@
+---
+- name: Tags demo
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+      tags: [install, setup]
+
+    - name: Deploy config
+      copy:
+        content: "server_tokens off;\n"
+        dest: /etc/nginx/conf.d/hardening.conf
+      tags: [config]
+
+    - name: Deploy content
+      copy:
+        content: "Hello tagged world\n"
+        dest: /var/www/html/index.html
+      tags: [deploy]
+
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted
+      tags: [restart]
+
+    - name: Always runs
+      debug:
+        msg: "This task always runs regardless of tags"
+      tags: [always]

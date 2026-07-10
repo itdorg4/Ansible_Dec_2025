@@ -1,0 +1,23 @@
+---
+- name: Configure private hosts through the bastion
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Confirm we reached a private host
+      debug:
+        msg: "Reached {{ inventory_hostname }} ({{ ansible_host }}) via bastion"
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Show private IP
+      command: hostname -I
+      register: ipout
+
+    - name: Print IP
+      debug:
+        var: ipout.stdout

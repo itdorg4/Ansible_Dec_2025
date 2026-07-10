@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head><title>{{ webname }}</title></head>
+<body>
+  <h1>Host: {{ inventory_hostname }}</h1>
+  <p>IP: {{ ansible_facts['default_ipv4']['address'] | default('n/a') }}</p>
+  <p>OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</p>
+  <p>Backends:</p>
+  <ul>
+  {% for host in upstreams %}
+    <li>{{ host }}</li>
+  {% endfor %}
+  </ul>
+</body>
+</html>

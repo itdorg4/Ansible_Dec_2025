@@ -1,0 +1,13 @@
+---
+# A single variable can be encrypted inline (rest of file stays readable).
+# Generate the block with:
+#   ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'
+# then paste the output here. Example shape (NOT a real secret):
+
+db_user: appuser
+
+db_password: !vault |
+  $ANSIBLE_VAULT;1.1;AES256
+  66386439653236336462626566653063336164663966303231363934653561363239383763363862
+  6431623334396135616464333537623166316539343135310a326434343964366633303331366261
+  6465393938653862653236316535653938303939376530383466646230613538323830353961

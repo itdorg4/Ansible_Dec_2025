@@ -1,0 +1,18 @@
+---
+- name: Install web package
+  apt:
+    name: "{{ web_package }}"
+    state: present
+    update_cache: true
+
+- name: Deploy index page from template
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+  notify: Restart web
+
+- name: Ensure service running
+  service:
+    name: "{{ web_service }}"
+    state: started
+    enabled: true

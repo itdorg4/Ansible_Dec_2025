@@ -1,0 +1,14 @@
+upstream backend {
+{% for host in upstreams %}
+    server {{ host }};
+{% endfor %}
+}
+
+server {
+    listen {{ listen_port }};
+    server_name {{ server_name }};
+
+    location / {
+        proxy_pass http://backend;
+    }
+}

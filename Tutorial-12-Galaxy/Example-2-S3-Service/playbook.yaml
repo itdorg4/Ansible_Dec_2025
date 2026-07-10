@@ -1,0 +1,34 @@
+---
+# Create an S3 bucket (private + encrypted) and upload an object into it.
+# Run:  ansible-playbook playbook.yaml
+# Bucket names are GLOBALLY unique — override:  -e bucket_name=my-unique-name
+
+- name: Provision an S3 bucket service
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    aws_region: ap-south-1
+    bucket_name: june2026-demo-bucket-01
+
+  tasks:
+    - name: Create the S3 bucket
+      amazon.aws.s3_bucket:
+        name: "{{ bucket_name }}"
+        region: "{{ aws_region }}"
+        state: present
+        encryption: AES256          # encrypt at rest
+        public_access:              # block all public access
+          block_public_acls: true
+          block_public_policy: true
+          ignore_public_acls: true
+          restrict_public_buckets: true
+
+    - name: Upload a sample object
+      amazon.aws.s3_object:
+        bucket: "{{ bucket_name }}"
+        region: "{{ aws_region }}"
+        object: hello.txt
+        content: "Hello from Ansible.\n"
+        mode: put

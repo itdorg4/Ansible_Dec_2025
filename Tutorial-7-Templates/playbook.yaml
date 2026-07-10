@@ -1,0 +1,42 @@
+---
+- name: Templates demo
+  hosts: web
+  become: true
+
+  vars:
+    server_name: myapp.local
+    listen_port: 8080
+    upstreams:
+      - 127.0.0.1:3001
+      - 127.0.0.1:3002
+
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Render nginx config from template
+      template:
+        src: templates/site.conf.j2
+        dest: /etc/nginx/sites-available/myapp.conf
+      notify: Restart nginx
+
+    - name: Enable site
+      file:
+        src: /etc/nginx/sites-available/myapp.conf
+        dest: /etc/nginx/sites-enabled/myapp.conf
+        state: link
+      notify: Restart nginx
+
+    - name: Render index page
+      template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted

@@ -8,14 +8,16 @@
 # =====================================================================
 - name: Precedence — all sources
   hosts: web
+  become: true
+  
 
-  # play var
-  vars:
-    precedence_demo: "7. play vars"
+  #   # vars_files (beats play vars)
+  # vars_files:
+  #   - extra_vars.yaml
 
-  # vars_files (beats play vars)
-  vars_files:
-    - extra_vars.yaml
+  # # play var
+  # vars:
+  #   precedence_demo: "7. play vars"
 
   tasks:
     # node1 has host_vars; node2 doesn't -> compare the two hosts' output.
@@ -29,14 +31,39 @@
       vars:
         precedence_demo: "9. task vars"
 
-    - name: set_fact persists for the rest of the play
-      set_fact:
-        precedence_demo: "9b. set_fact"
+    # - name: set_fact persists for the rest of the play
+    #   set_fact:
+    #     precedence_demo: "9b. set_fact"
 
-    - name: "Value after set_fact"
-      debug:
-        var: precedence_demo
+    # - name: "Value after set_fact"
+    #   debug:
+    #     var: precedence_demo
 
     - name: "Pass -e and re-run: extra vars beat even set_fact"
       debug:
         msg: 'Re-run with -e "precedence_demo=..." to see 10 win'
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Publish the winning value to the nginx index page
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head><title>Precedence Demo</title></head>
+          <body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;">
+            <h1>Variable is coming from {{ precedence_demo }}</h1>
+          </body>
+          </html>
+
+
+    - name: Ensure nginx is running
+      service:
+        name: nginx
+        state: started
+        enabled: true

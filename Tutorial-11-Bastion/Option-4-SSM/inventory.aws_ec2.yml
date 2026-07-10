@@ -1,0 +1,22 @@
+# OPTION 4 — rebuild-proof dynamic inventory (preferred).
+#
+# Discovers the private instances BY TAG and connects to each over SSM using its
+# instance-id as the host. No instance IDs to hand-edit after a rebuild.
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-south-1
+filters:
+  tag:Project: june2026-bastion
+  tag:Name:
+    - june2026-bastion-private1
+    - june2026-bastion-private2
+  instance-state-name: running
+hostnames:
+  - instance-id
+compose:
+  ansible_host: instance_id
+  ansible_connection: "'amazon.aws.aws_ssm'"
+  ansible_aws_ssm_region: "'ap-south-1'"
+  ansible_aws_ssm_bucket_name: "'june2026-bastion-ssm-654654241553'"
+  ansible_aws_ssm_s3_addressing_style: "'virtual'"
+  ansible_python_interpreter: "'/usr/bin/python3'"

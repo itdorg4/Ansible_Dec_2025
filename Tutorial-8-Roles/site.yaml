@@ -1,0 +1,6 @@
+---
+- name: Roles demo
+  hosts: web
+  become: true
+  roles:
+    - webserver

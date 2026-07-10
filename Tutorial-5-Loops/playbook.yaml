@@ -1,0 +1,27 @@
+---
+- name: Loops demo - install packages for a MERN stack app
+  hosts: web
+  become: true
+
+  vars:
+    # Packages needed to run MERN (MongoDB, Express, React, Node) code
+    packages:
+      - git       # clone the app repo
+      - nodejs    # runtime for Express + React build
+      - npm       # install project dependencies
+      - redis-server   # database placeholder — real MongoDB needs MongoDB's own APT repo (see note)
+      - nginx     # serve the React front-end
+
+  tasks:
+    - name: Install MERN stack packages (loop)
+      apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: true
+      loop: "{{ packages }}"
+      
+
+    - name: Show each package being installed
+      debug:
+        msg: "Installing {{ item }}"
+      loop: "{{ packages }}"

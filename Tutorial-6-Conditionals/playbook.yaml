@@ -1,0 +1,40 @@
+---
+- name: Conditionals demo
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Install apache on Debian/Ubuntu
+      apt:
+        name: apache2
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Install httpd on RedHat
+      yum:
+        name: httpd
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Check if file exists
+      stat:
+        path: /etc/hosts
+      register: hosts_file
+
+    - name: Report file presence
+      debug:
+        msg: "/etc/hosts exists"
+      when: hosts_file.stat.exists
+
+    - name: Multiple conditions (AND) - both must be true
+      debug:
+        msg: "Installing dev tools on Ubuntu"
+      when:
+        - ansible_facts['distribution'] == "Ubuntu"
+        - install_dev_tools == true
+
+    - name: Fail fast on wrong distro
+      fail:
+        msg: "Unsupported OS"
+      when: ansible_facts['os_family'] not in ["Debian", "RedHat"]

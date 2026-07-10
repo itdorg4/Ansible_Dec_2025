@@ -1,0 +1,3 @@
+# NEVER commit vault passwords
+.vault_pass
+.vault_pass_*

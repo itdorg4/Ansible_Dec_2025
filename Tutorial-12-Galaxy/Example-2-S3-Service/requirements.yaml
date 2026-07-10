@@ -1,0 +1,5 @@
+---
+# Install with:  ansible-galaxy collection install -r requirements.yaml
+collections:
+  # ships s3_bucket, s3_object, ...
+  - name: amazon.aws

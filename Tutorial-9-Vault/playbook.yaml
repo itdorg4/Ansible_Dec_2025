@@ -1,0 +1,22 @@
+---
+- name: Vault demo
+  hosts: web
+  become: true
+
+  vars_files:
+    - secrets.yaml
+
+  tasks:
+    - name: Use secret (no_log hides it from output)
+      debug:
+        msg: "Connecting as {{ db_user }}"
+
+    - name: Write app config with secret
+      copy:
+        content: |
+          DB_USER={{ db_user }}
+          DB_PASSWORD={{ db_password }}
+          API_TOKEN={{ api_token }}
+        dest: /etc/myapp.env
+        mode: "0600"
+      no_log: true

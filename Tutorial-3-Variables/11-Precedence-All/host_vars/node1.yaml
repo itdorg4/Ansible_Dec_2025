@@ -1,2 +1,0 @@
----
-precedence_demo: "6. host_vars/node1 (beats every group_vars)"

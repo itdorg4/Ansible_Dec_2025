@@ -1,0 +1,21 @@
+---
+# Dynamic inventory: query EC2 at runtime instead of a static hosts file.
+# Filename MUST end in `aws_ec2.yml` so the plugin auto-loads.
+# Test:  ansible-inventory --graph
+
+plugin: amazon.aws.aws_ec2
+
+regions:
+  - ap-south-1
+
+filters:
+  instance-state-name: running
+
+# Tag  Role=web  becomes the group  tag_Role_web
+keyed_groups:
+  - key: tags.Role
+    prefix: tag_Role
+    separator: "_"
+
+compose:
+  ansible_host: public_ip_address

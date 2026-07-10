@@ -1,0 +1,35 @@
+---
+- name: Handlers demo
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Copy nginx config
+      copy:
+        content: |
+          server {
+              listen 8020;
+              root /var/www/html;
+              index index.html;
+          }
+        dest: /etc/nginx/sites-available/custom.conf
+      notify: Restart nginx
+
+    - name: Enable custom site
+      file:
+        src: /etc/nginx/sites-available/custom.conf
+        dest: /etc/nginx/sites-enabled/custom.conf
+        state: link
+      notify: Restart nginx
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted
