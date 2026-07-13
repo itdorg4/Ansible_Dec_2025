@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaching Private Servers with Ansible — AWS · GCP · Azure</title>
+<style>
+  :root{
+    --ink:#12233b;          /* deep blueprint ink */
+    --ink-soft:#3a4d68;
+    --wire:#1f6feb;         /* connective "wire" blue */
+    --wire-dim:#8fb7f2;
+    --paper:#fbfcfe;
+    --paper-2:#f2f5fa;
+    --line:#d9e1ec;
+    --line-strong:#c2cddd;
+    --ok:#1a7f52;
+    --ok-bg:#e6f4ec;
+    --warn:#9a6b00;
+    --warn-bg:#fbf1dc;
+    --stop:#b02a37;
+    --stop-bg:#fbe9eb;
+    --code-bg:#0f1b2d;
+    --code-line:#1d2d45;
+    --aws:#ff9900;
+    --gcp:#1a73e8;
+    --azure:#0a7bd4;
+    --mono:'SFMono-Regular',ui-monospace,'Cascadia Code','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);
+    background:
+      linear-gradient(var(--paper),var(--paper)),
+      repeating-linear-gradient(0deg,transparent 0 39px,#eef2f8 39px 40px),
+      repeating-linear-gradient(90deg,transparent 0 39px,#eef2f8 39px 40px);
+    background-blend-mode:normal;
+    line-height:1.6;font-size:16px;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+
+  /* ---------- header ---------- */
+  header.hero{
+    border-bottom:2px solid var(--ink);
+    background:linear-gradient(180deg,#fff,var(--paper));
+    padding:54px 0 30px;
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--wire);font-weight:600;margin:0 0 14px;
+  }
+  h1{
+    font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 18px;
+    letter-spacing:-.02em;font-weight:800;
+  }
+  h1 .accent{color:var(--wire)}
+  .lede{font-size:18px;color:var(--ink-soft);max-width:680px;margin:0 0 26px}
+  .hero-meta{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{
+    font-family:var(--mono);font-size:12px;padding:5px 11px;border:1px solid var(--line-strong);
+    border-radius:999px;background:#fff;color:var(--ink-soft);
+  }
+  .chip.aws{border-color:var(--aws);color:#b56b00}
+  .chip.gcp{border-color:var(--gcp);color:var(--gcp)}
+  .chip.azure{border-color:var(--azure);color:var(--azure)}
+
+  /* ---------- TOC ---------- */
+  nav.toc{
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:20px 24px;margin:30px 0;box-shadow:0 1px 0 var(--line);
+  }
+  nav.toc h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft);margin:0 0 14px;font-family:var(--mono)}
+  nav.toc ol{margin:0;padding:0;list-style:none;counter-reset:toc;display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+  nav.toc li{counter-increment:toc;font-size:15px}
+  nav.toc li::before{content:counter(toc,decimal-leading-zero);font-family:var(--mono);color:var(--wire);font-size:12px;margin-right:10px}
+  nav.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  nav.toc a:hover{border-bottom-color:var(--wire)}
+
+  /* ---------- sections ---------- */
+  section{padding:34px 0;border-top:1px solid var(--line)}
+  .sec-num{font-family:var(--mono);font-size:13px;color:var(--wire);letter-spacing:.1em;font-weight:600}
+  h2.sec{font-size:clamp(23px,3.4vw,30px);margin:6px 0 8px;letter-spacing:-.015em;font-weight:800}
+  h3{font-size:19px;margin:30px 0 10px;font-weight:700;letter-spacing:-.01em}
+  h4{font-size:15px;margin:22px 0 8px;font-weight:700;color:var(--ink-soft);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  p{margin:0 0 14px}
+  .subtle{color:var(--ink-soft)}
+  strong{font-weight:700}
+  code:not(pre code){
+    font-family:var(--mono);font-size:.88em;background:var(--paper-2);
+    border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#0a3a6b;
+  }
+
+  /* ---------- callouts ---------- */
+  .note{border-left:3px solid var(--wire);background:#fff;padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;border:1px solid var(--line);border-left-width:3px}
+  .note.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+  .note.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+  .note.stop{border-left-color:var(--stop);background:var(--stop-bg)}
+  .note .tag{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;display:block;margin-bottom:4px}
+  .note.ok .tag{color:var(--ok)}
+  .note.warn .tag{color:var(--warn)}
+  .note.stop .tag{color:var(--stop)}
+  .note.info .tag{color:var(--wire)}
+  .note p:last-child{margin-bottom:0}
+
+  /* ---------- code blocks ---------- */
+  .code{position:relative;margin:16px 0;border-radius:10px;overflow:hidden;border:1px solid var(--code-line)}
+  .code-head{
+    background:#0b1524;color:#7f95b3;font-family:var(--mono);font-size:11.5px;
+    padding:8px 14px;display:flex;justify-content:space-between;align-items:center;
+    letter-spacing:.05em;border-bottom:1px solid var(--code-line);
+  }
+  .code-head .fname{color:#9fb4d4}
+  .copy{
+    background:transparent;border:1px solid #2c4266;color:#9fb4d4;
+    font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer;transition:all .15s;
+  }
+  .copy:hover{background:var(--wire);color:#fff;border-color:var(--wire)}
+  .copy.done{background:var(--ok);color:#fff;border-color:var(--ok)}
+  pre{margin:0;background:var(--code-bg);color:#dce6f4;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.65}
+  pre .c{color:#607699;font-style:italic} /* comment */
+  .tok-c{color:#607699;font-style:italic}
+  .tok-k{color:#ff9e64}   /* keyword / command */
+  .tok-s{color:#9ece6a}   /* string */
+  .tok-v{color:#7dcfff}   /* variable / flag */
+  .tok-y{color:#e0af68}   /* yaml key */
+  .tok-p{color:#bb9af7}   /* punctuation-ish accent */
+
+  /* ---------- tables ---------- */
+  .table-scroll{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;background:#fff;min-width:520px}
+  th,td{text-align:left;padding:11px 15px;border-bottom:1px solid var(--line)}
+  thead th{background:var(--paper-2);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-family:var(--mono);font-weight:600}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--paper-2)}
+  td.mono,th.mono{font-family:var(--mono);font-size:13px}
+  .yes{color:var(--ok);font-weight:700}
+  .no{color:var(--stop);font-weight:700}
+  .maybe{color:var(--warn);font-weight:700}
+
+  /* ---------- diagram card ---------- */
+  figure.diagram{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;box-shadow:0 1px 0 var(--line)}
+  figure.diagram svg{width:100%;height:auto;display:block}
+  figcaption{font-size:13px;color:var(--ink-soft);font-family:var(--mono);text-align:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+
+  /* diagram intrinsic styles */
+  .d-label{font-family:var(--sans);font-size:13px;font-weight:600;fill:var(--ink)}
+  .d-sub{font-family:var(--mono);font-size:10.5px;fill:var(--ink-soft)}
+  .d-cloud{fill:#f7fafd;stroke:var(--line-strong);stroke-width:1.5}
+  .d-node{fill:#fff;stroke:var(--ink-soft);stroke-width:1.5;rx:8}
+  .d-wire{stroke:var(--wire);stroke-width:2.5;fill:none}
+  .d-wire-dash{stroke:var(--wire);stroke-width:2.5;fill:none;stroke-dasharray:6 5}
+  .d-block{stroke:var(--stop);stroke-width:2.5}
+  .d-tag{font-family:var(--mono);font-size:10px;fill:var(--wire);font-weight:600}
+
+  /* ---------- decision flow ---------- */
+  .flow{display:grid;gap:2px;margin:18px 0}
+  .flow-step{background:#fff;border:1px solid var(--line);padding:14px 18px;display:flex;gap:14px;align-items:flex-start}
+  .flow-step:first-child{border-radius:10px 10px 0 0}
+  .flow-step:last-child{border-radius:0 0 10px 10px}
+  .flow-q{font-family:var(--mono);font-size:12px;color:#fff;background:var(--wire);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700}
+  .flow-body strong{display:block;margin-bottom:2px}
+  .flow-body{font-size:14.5px}
+  .flow-arrow{font-family:var(--mono);color:var(--wire);font-weight:700}
+
+  /* cloud tabs strip */
+  .cloudstrip{display:flex;gap:0;margin:20px 0 0;border-bottom:2px solid var(--line)}
+  .cloudstrip .ct{padding:9px 16px;font-family:var(--mono);font-size:13px;font-weight:600;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--paper-2);color:var(--ink-soft);margin-right:4px;position:relative;top:2px}
+  .cloudstrip .ct.aws{border-top:3px solid var(--aws)}
+  .cloudstrip .ct.gcp{border-top:3px solid var(--gcp)}
+  .cloudstrip .ct.azure{border-top:3px solid var(--azure)}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px;margin:14px 0}
+  .kv dt{font-family:var(--mono);font-size:12.5px;color:var(--wire);font-weight:600}
+  .kv dd{margin:0}
+
+  footer{border-top:2px solid var(--ink);padding:34px 0 60px;color:var(--ink-soft);font-size:14px}
+  footer .mono{font-family:var(--mono);font-size:12.5px}
+
+  .step-pill{display:inline-block;font-family:var(--mono);font-size:11px;background:var(--ink);color:#fff;padding:3px 10px;border-radius:5px;letter-spacing:.05em;margin:22px 0 2px}
+
+  a.jump{color:var(--wire);text-decoration:none;border-bottom:1px solid var(--wire-dim)}
+  a.jump:hover{border-bottom-color:var(--wire)}
+
+  @media (max-width:640px){
+    nav.toc ol{grid-template-columns:1fr}
+    .cloudstrip{flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Ansible · Network Access Patterns</p>
+    <h1>Reaching a <span class="accent">private server</span> with Ansible<br>across AWS, GCP &amp; Azure</h1>
+    <p class="lede">Your control node is in one place. The machine you need to configure sits in a private subnet with no public IP — sometimes with every inbound port shut. This guide walks the whole decision tree, cloud by cloud, with the exact Ansible for each path.</p>
+    <div class="hero-meta">
+      <span class="chip">ProxyJump / bastion</span>
+      <span class="chip aws">AWS · SSM</span>
+      <span class="chip gcp">GCP · IAP</span>
+      <span class="chip azure">Azure · Bastion &amp; Arc</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <h2>What's inside</h2>
+    <ol>
+      <li><a href="#concepts">The core idea</a></li>
+      <li><a href="#decision">Which method to use</a></li>
+      <li><a href="#bastion">Pattern A — Self-run bastion</a></li>
+      <li><a href="#proxycmd">ProxyCommand vs plugins</a></li>
+      <li><a href="#aws">AWS — SSM (no ports)</a></li>
+      <li><a href="#gcp">GCP — IAP (no ports)</a></li>
+      <li><a href="#azure">Azure — Bastion &amp; Arc</a></li>
+      <li><a href="#matrix">Full comparison matrix</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============================================================= -->
+  <section id="concepts">
+    <span class="sec-num">SECTION 01</span>
+    <h2 class="sec">The core idea</h2>
+    <p>A <strong>private app server</strong> has no public IP, so nothing on the internet can reach it directly. To run Ansible against it, you need a <em>path in</em>. There are only two shapes that path can take.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two paths to a private server: through a bastion, or through a managed tunnel">
+        <!-- control node -->
+        <rect class="d-node" x="20" y="120" width="130" height="60" rx="8"/>
+        <text class="d-label" x="85" y="145" text-anchor="middle">Control node</text>
+        <text class="d-sub" x="85" y="163" text-anchor="middle">runs Ansible</text>
+
+        <!-- top path: bastion -->
+        <rect class="d-node" x="300" y="30" width="120" height="56" rx="8"/>
+        <text class="d-label" x="360" y="53" text-anchor="middle">Bastion</text>
+        <text class="d-sub" x="360" y="70" text-anchor="middle">public IP</text>
+        <path class="d-wire" d="M150 140 C 210 140, 220 58, 298 58"/>
+        <path class="d-wire" d="M420 58 C 500 58, 520 135, 568 150"/>
+        <text class="d-tag" x="215" y="95" text-anchor="middle">SSH 22</text>
+
+        <!-- bottom path: managed tunnel -->
+        <rect class="d-node" x="300" y="214" width="120" height="56" rx="8"/>
+        <text class="d-label" x="360" y="237" text-anchor="middle">Managed</text>
+        <text class="d-sub" x="360" y="254" text-anchor="middle">SSM · IAP · Bastion</text>
+        <path class="d-wire-dash" d="M150 160 C 210 160, 220 242, 298 242"/>
+        <path class="d-wire-dash" d="M420 242 C 500 242, 520 165, 568 160"/>
+
+        <!-- private server -->
+        <rect class="d-cloud" x="560" y="90" width="140" height="120" rx="10"/>
+        <text class="d-sub" x="630" y="112" text-anchor="middle">private subnet</text>
+        <rect class="d-node" x="580" y="128" width="100" height="56" rx="8"/>
+        <text class="d-label" x="630" y="151" text-anchor="middle">App server</text>
+        <text class="d-sub" x="630" y="168" text-anchor="middle">no public IP</text>
+      </svg>
+      <figcaption>Solid = SSH path through a bastion · Dashed = agent tunnel, no inbound port</figcaption>
+    </figure>
+
+    <h3>The two shapes</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Path shape</th><th>How it reaches in</th><th>Needs on target</th><th>Best when</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>A · Bastion</strong><br><span class="subtle">SSH jump host</span></td>
+            <td class="mono">SSH → bastion → SSH → app</td>
+            <td>sshd + port 22 open <em>to the bastion</em></td>
+            <td>You already run a jump host; SSH is fine</td>
+          </tr>
+          <tr>
+            <td><strong>B · Managed tunnel</strong><br><span class="subtle">SSM / IAP / Azure Bastion</span></td>
+            <td class="mono">agent → cloud API → app</td>
+            <td>An agent + IAM role (often <em>no</em> inbound port)</td>
+            <td>Every inbound port is closed; you want nothing exposed</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note info">
+      <span class="tag">Key distinction</span>
+      <p>"All ports blocked" is always <strong>relative to a source</strong>. A security group can block the whole internet while still allowing one bastion. Path A works as long as port 22 is open <em>to the bastion</em>. Only when 22 is closed to <em>everyone, including the bastion</em>, do you need Path B.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="decision">
+    <span class="sec-num">SECTION 02</span>
+    <h2 class="sec">Which method should you use?</h2>
+    <p>Walk these three questions in order. The first "yes" is your answer.</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <span class="flow-q">1</span>
+        <div class="flow-body">
+          <strong>Is port 22 open to a bastion (or reachable directly)?</strong>
+          <span class="flow-arrow">→</span> Use <a class="jump" href="#bastion">Pattern A — bastion + ProxyJump</a>. Same config in every cloud.
+        </div>
+      </div>
+      <div class="flow-step">
+        <span class="flow-q">2</span>
+        <div class="flow-body">
+          <strong>Is every inbound port closed, but the target runs sshd + has keys?</strong>
+          <span class="flow-arrow">→</span> Use a <strong>managed tunnel as ProxyCommand</strong>: <a class="jump" href="#aws">SSM</a> (AWS) or <a class="jump" href="#gcp">IAP</a> (GCP). Still SSH underneath.
+        </div>
+      </div>
+      <div class="flow-step">
+        <span class="flow-q">3</span>
+        <div class="flow-body">
+          <strong>No sshd, no keys, no port 22 at all — pure agent access?</strong>
+          <span class="flow-arrow">→</span> Drop SSH entirely: <a class="jump" href="#aws">AWS <code>aws_ssm</code> plugin</a> or <a class="jump" href="#azure">Azure Arc run-command</a>.
+        </div>
+      </div>
+    </div>
+
+    <div class="note ok">
+      <span class="tag">Rule of thumb</span>
+      <p>If you run your own bastion VM, <strong>Pattern A is identical across AWS, GCP, and Azure</strong> — it's pure SSH and doesn't care which cloud it's in. Reach for a cloud-specific tunnel only when inbound ports are fully closed.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="bastion">
+    <span class="sec-num">SECTION 03</span>
+    <h2 class="sec">Pattern A — Self-run bastion (works in every cloud)</h2>
+    <p>A bastion is a hardened public-facing VM that acts as the single doorway. You SSH into it, then hop to the private server. Ansible can do this with <code>ProxyJump</code> — but there's a real trap in <em>how the SSH key is passed</em>, which is exactly what we hit while building this tutorial. The fix Tutorial-11 ships is <code>ProxyCommand</code>; here's the whole picture before the steps.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Control node connects through a bastion to a private app server">
+        <rect class="d-node" x="20" y="80" width="140" height="60" rx="8"/>
+        <text class="d-label" x="90" y="105" text-anchor="middle">Control node</text>
+        <text class="d-sub" x="90" y="123" text-anchor="middle">Ansible + SSH key</text>
+
+        <rect class="d-cloud" x="230" y="30" width="460" height="160" rx="12"/>
+        <text class="d-sub" x="245" y="52" text-anchor="start">cloud VPC / VNet</text>
+
+        <rect class="d-node" x="270" y="80" width="120" height="60" rx="8"/>
+        <text class="d-label" x="330" y="105" text-anchor="middle">Bastion</text>
+        <text class="d-sub" x="330" y="123" text-anchor="middle">public IP · 22</text>
+
+        <rect class="d-node" x="520" y="80" width="140" height="60" rx="8"/>
+        <text class="d-label" x="590" y="105" text-anchor="middle">App server</text>
+        <text class="d-sub" x="590" y="123" text-anchor="middle">private · install here</text>
+
+        <path class="d-wire" d="M160 110 L 268 110"/>
+        <text class="d-tag" x="214" y="100" text-anchor="middle">ssh</text>
+        <path class="d-wire" d="M390 110 L 518 110"/>
+        <text class="d-tag" x="454" y="100" text-anchor="middle">-W (jump)</text>
+
+        <text class="d-sub" x="330" y="165" text-anchor="middle">allow 22 from you</text>
+        <text class="d-sub" x="590" y="165" text-anchor="middle">allow 22 from bastion only</text>
+      </svg>
+      <figcaption>ProxyJump: Ansible lands on the app server, but the bytes travel through the bastion</figcaption>
+    </figure>
+
+    <h3>The firewall design</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Resource</th><th>Inbound rule</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>Bastion</td><td class="mono">SSH 22 ← your control node IP /32</td><td>Only you can reach the door</td></tr>
+          <tr><td>App server</td><td class="mono">SSH 22 ← bastion (SG / tag)</td><td>Only the bastion can reach the app</td></tr>
+          <tr><td>App server</td><td class="mono">SSH 22 ← internet</td><td class="no">blocked</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <span class="tag">Ephemeral control-node IP</span>
+      <p>If your control node has an ephemeral public IP (common on GCP/AWS), it changes on stop/start and <strong>breaks the bastion's <code>/32</code> allow rule</strong>. Fix it by reserving a static egress IP before you whitelist it — otherwise you'll re-edit the firewall constantly.</p>
+    </div>
+
+    <h3 id="minus-j-trap">The trap we hit: <code>-J</code> can't hand the bastion a key</h3>
+    <p>The tempting one-liner is <code>ProxyJump</code> (<code>-J</code>) straight in the inventory:</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">hosts.yml · looks right, but FAILS</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-v">ansible_ssh_common_args</span>: <span class="tok-s">'-o StrictHostKeyChecking=no -J ubuntu@&lt;BASTION_IP&gt;'</span></pre>
+    </div>
+    <div class="note stop">
+      <span class="tag">What you actually get</span>
+      <p style="font-family:var(--mono);font-size:12.5px;margin:0">ubuntu@&lt;BASTION_IP&gt;: Permission denied (publickey)<br>Connection closed by UNKNOWN port 65535&nbsp;&nbsp;→&nbsp;&nbsp;UNREACHABLE</p>
+    </div>
+    <p>A jump is <strong>two SSH hops</strong> — control&nbsp;node&nbsp;→&nbsp;bastion, then bastion&nbsp;→&nbsp;app. Your key (<code>ansible_ssh_private_key_file</code> / <code>-i</code>) is handed to the <strong>final host only</strong>; OpenSSH never gives it to the bastion. So the bastion is offered no key, rejects auth, and Ansible surfaces the misleading <code>UNREACHABLE / port 65535</code>. The private host was never the problem — the <em>jump</em> was. (<code>-o ProxyJump=</code> is the exact same feature as <code>-J</code>, so it fails identically.)</p>
+    <p>The bastion can get a key from exactly one of three places — pick one:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Fix</th><th>Bastion's key comes from</th><th>Inventory-only</th><th>Survives reboot</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1 · ProxyCommand</strong><br><span class="subtle">what this tutorial ships</span></td><td>an explicit <code>-i</code> inside the command</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+          <tr><td><strong>2 · ProxyJump + ssh config</strong></td><td><code>IdentityFile</code> in an ssh config</td><td class="no">no — needs ssh config</td><td class="yes">yes</td></tr>
+          <tr><td><strong>3 · ssh-add (agent)</strong></td><td>the ssh agent, in memory</td><td class="yes">yes (bare <code>-J</code>)</td><td class="no">no — re-add each session</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note info">
+      <span class="tag">This tutorial's choice</span>
+      <p>Tutorial-11 uses <strong>Option 1 (ProxyCommand)</strong> so the whole setup is self-contained in <code>hosts.yml</code> and survives a reboot. <strong>Option 2</strong> is the ssh-config route in the steps just below; <strong>Option 3</strong> is the quick-but-fragile agent trick further down. All three genuinely work — they differ only in <em>where the bastion's key lives</em>.</p>
+    </div>
+
+    <span class="step-pill">STEP 1 · reserve a stable egress IP (example: GCP control node)</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell · on / for the control node</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-c"># promote the current ephemeral IP to static so the firewall rule stays valid</span>
+<span class="tok-k">gcloud</span> compute addresses create ansible-node-ip <span class="tok-p">\</span>
+  <span class="tok-v">--addresses</span> &lt;CURRENT_EGRESS_IP&gt; <span class="tok-p">\</span>
+  <span class="tok-v">--region</span> asia-south1</pre>
+    </div>
+
+    <span class="step-pill">STEP 2 · ~/.ssh/config on the control node</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">~/.ssh/config</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-y">Host</span> bastion
+    <span class="tok-y">HostName</span>      &lt;BASTION_PUBLIC_IP&gt;
+    <span class="tok-y">User</span>          ec2-user
+    <span class="tok-y">IdentityFile</span>  ~/.ssh/my-key.pem
+
+<span class="tok-y">Host</span> appserver
+    <span class="tok-y">HostName</span>      10.0.1.20            <span class="tok-c"># private IP of the target</span>
+    <span class="tok-y">User</span>          ec2-user
+    <span class="tok-y">IdentityFile</span>  ~/.ssh/my-key.pem
+    <span class="tok-y">ProxyJump</span>     bastion              <span class="tok-c"># ← reuses the Host bastion block above</span></pre>
+    </div>
+    <div class="note info">
+      <span class="tag">Why the bastion block matters</span>
+      <p><code>ProxyJump bastion</code> is a <em>named reference</em>. SSH reads the <code>Host bastion</code> block to learn the bastion's IP, user, and key. You never type <code>ssh bastion</code> yourself — but remove that block and <code>ssh appserver</code> breaks, because "bastion" would be undefined.</p>
+    </div>
+
+    <span class="step-pill">STEP 3 · inventory.ini</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">inventory.ini</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">[appservers]</span>
+app1 <span class="tok-v">ansible_host</span>=appserver     <span class="tok-c"># the SSH-config alias — ProxyJump handled for us</span></pre>
+    </div>
+
+    <h4>Alternative — inline, no ssh-config</h4>
+    <p>If you'd rather keep everything in the inventory, skip <code>~/.ssh/config</code> and set the proxy directly:</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">inventory.ini · inline ProxyCommand</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">[appservers]</span>
+app1 <span class="tok-v">ansible_host</span>=10.0.1.20
+
+<span class="tok-p">[appservers:vars]</span>
+<span class="tok-v">ansible_user</span>=ec2-user
+<span class="tok-v">ansible_ssh_private_key_file</span>=~/.ssh/my-key.pem
+<span class="tok-v">ansible_ssh_common_args</span>=<span class="tok-s">'-o ProxyCommand="ssh -W %h:%p -q ec2-user@&lt;BASTION_PUBLIC_IP&gt; -i ~/.ssh/my-key.pem"'</span></pre>
+    </div>
+    <div class="note">
+      <span class="tag" style="color:var(--wire)">Decoding that one line</span>
+      <div class="kv">
+        <dt>ansible_ssh_common_args</dt><dd>Appended to every SSH command Ansible runs for this host.</dd>
+        <dt>-o ProxyCommand</dt><dd>Tells SSH: don't dial the target directly — run this command and pipe through it.</dd>
+        <dt>ssh … &lt;BASTION_IP&gt;</dt><dd>The actual connection to the bastion (this is where <code>-i my-key.pem</code> authenticates).</dd>
+        <dt>-W %h:%p</dt><dd>"Bastion, forward me to host:port." Ansible fills <code>%h</code>→<code>10.0.1.20</code>, <code>%p</code>→<code>22</code>.</dd>
+        <dt>-q</dt><dd>Quiet — suppresses banners that could corrupt the tunnel stream.</dd>
+      </div>
+    </div>
+
+    <h4>Option 3 — <code>ssh-add</code> (agent): shortest, but not durable</h4>
+    <p>Load the key into the SSH <strong>agent</strong> and it's offered to <em>every</em> hop, so bare <code>-J</code> suddenly works — no <code>-i</code> anywhere:</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell + inventory</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">ssh-add</span> ~/Downloads/june2026.pem            <span class="tok-c"># once per login session</span>
+<span class="tok-c"># then bare -J is enough in hosts.yml:</span>
+<span class="tok-v">ansible_ssh_common_args</span>: <span class="tok-s">'-o StrictHostKeyChecking=no -J ubuntu@&lt;BASTION_IP&gt;'</span></pre>
+    </div>
+    <div class="note warn">
+      <span class="tag">Why we don't ship this</span>
+      <p>The agent is wiped on logout / reboot / <code>ssh-add -D</code> and starts empty in a fresh shell. Forget to re-add and every jump fails again with the same <code>Permission denied (publickey)</code>. Fine for a one-off session, wrong for a checked-in tutorial. Inspect with <code>ssh-add -l</code>, clear with <code>ssh-add -D</code>.</p>
+    </div>
+
+    <div class="note ok">
+      <span class="tag">The real file this tutorial runs</span>
+      <p>This is Tutorial-11's actual <code>hosts.yml</code> — Option 1 in practice. Verified end-to-end with the <em>agent emptied</em> against the lab that <code>provision_bastion.py</code> builds: <code>ansible all -m ping</code> returns <code>pong</code> on both private hosts.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="fname">Tutorial-11-Bastion/hosts.yml</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-y">all</span>:
+  <span class="tok-y">vars</span>:
+    <span class="tok-y">ansible_user</span>: ubuntu
+    <span class="tok-y">ansible_ssh_private_key_file</span>: ~/Downloads/june2026.pem
+    <span class="tok-y">bastion_ip</span>: 13.202.80.200               <span class="tok-c"># the ONE line to change after a rebuild</span>
+    <span class="tok-y">ansible_ssh_common_args</span>: <span class="tok-p">&gt;-</span>
+      <span class="tok-s">-o StrictHostKeyChecking=no</span>
+      <span class="tok-s">-o ProxyCommand="ssh -i {{ ansible_ssh_private_key_file }} -W %h:%p</span>
+      <span class="tok-s">-o StrictHostKeyChecking=no {{ ansible_user }}@{{ bastion_ip }}"</span>
+  <span class="tok-y">hosts</span>:
+    <span class="tok-y">private1</span>: { <span class="tok-y">ansible_host</span>: 10.0.1.11 }
+    <span class="tok-y">private2</span>: { <span class="tok-y">ansible_host</span>: 10.0.1.12 }</pre>
+    </div>
+    <div class="note">
+      <span class="tag" style="color:var(--wire)">Why the templating</span>
+      <p>The bastion IP, user, and key appear <strong>once</strong> as vars; the <code>ProxyCommand</code> rebuilds itself from them via <code>{{ }}</code>. Build servers by hand or with the script — you only ever edit <code>bastion_ip</code> (the public IP changes each rebuild) and the two private IPs.</p>
+    </div>
+
+    <h3 id="option1-detail">Option 1 in detail — how that <code>ProxyCommand</code> actually connects</h3>
+    <p>This is the mechanism behind the file above. When you run <code>ansible-playbook</code>, Ansible doesn't open one connection to the private host — it runs an <code>ssh</code> to the target with our <code>ProxyCommand</code> baked in, and that argument quietly opens a <em>second</em> <code>ssh</code> to the bastion first, then pipes the real connection through it. Here is the exact sequence for <code>private1</code> (10.0.1.11):</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <span class="flow-q">1</span>
+        <div class="flow-body">
+          <strong>Ansible builds the outer ssh (hop 2's endpoint)</strong>
+          It targets <code>private1</code> at <code>10.0.1.11</code> with <code>ansible_user</code> + <code>ansible_ssh_private_key_file</code> → roughly <code>ssh -i ~/Downloads/june2026.pem ubuntu@10.0.1.11 …</code>, then appends our <code>ansible_ssh_common_args</code>.
+        </div>
+      </div>
+      <div class="flow-step">
+        <span class="flow-q">2</span>
+        <div class="flow-body">
+          <strong>The <code>ProxyCommand</code> fires <em>first</em> (hop 1)</strong>
+          Before touching 10.0.1.11, ssh runs the inner command: <code>ssh -i …june2026.pem -W 10.0.1.11:22 ubuntu@13.202.80.200</code>. That's a real, key-authenticated login to the <strong>bastion</strong>.
+        </div>
+      </div>
+      <div class="flow-step">
+        <span class="flow-q">3</span>
+        <div class="flow-body">
+          <strong><code>-W 10.0.1.11:22</code> turns the bastion into a pipe</strong>
+          ssh substituted <code>%h</code>→<code>10.0.1.11</code> and <code>%p</code>→<code>22</code>. <code>-W</code> tells the bastion "open a TCP connection to that host:port and wire it to my stdin/stdout" — no shell on the bastion, pure forwarding.
+        </div>
+      </div>
+      <div class="flow-step">
+        <span class="flow-q">4</span>
+        <div class="flow-body">
+          <strong>Hop 2 runs over that pipe</strong>
+          The outer ssh now reaches the private host <em>through</em> the bastion, authenticating again with the same key. Ansible sees an ordinary connection and runs the playbook tasks.
+        </div>
+      </div>
+    </div>
+
+    <div class="note info">
+      <span class="tag">The fix, literally</span>
+      <p>There are <strong>two <code>-i</code> uses — one per hop</strong>: the outer ssh keys hop&nbsp;2 (the target), the <code>ProxyCommand</code>'s own <code>-i</code> keys hop&nbsp;1 (the bastion). That inner <code>-i</code> is the whole point — it's the key <code>-J</code> could never hand to the bastion.</p>
+    </div>
+
+    <h4>The line, token by token</h4>
+    <div class="note">
+      <span class="tag" style="color:var(--wire)">Decoding the real ProxyCommand</span>
+      <div class="kv">
+        <dt>-o StrictHostKeyChecking=no <span style="opacity:.55">(outer)</span></dt><dd>Skips the host-key yes/no prompt for the <em>private host</em> — lab convenience so first contact doesn't hang waiting on input.</dd>
+        <dt>-o ProxyCommand="…"</dt><dd>"Don't dial the target directly — run this command and use its stdin/stdout as the connection." Everything in the quotes <em>is</em> hop&nbsp;1.</dd>
+        <dt>ssh -i {{ ansible_ssh_private_key_file }}</dt><dd>Templates to <code>~/Downloads/june2026.pem</code> — the key for the <strong>bastion</strong> hop (the piece ProxyJump lacked).</dd>
+        <dt>-W %h:%p</dt><dd>ssh fills <code>%h</code>→<code>10.0.1.11</code>, <code>%p</code>→<code>22</code> per host. Makes the bastion forward to exactly that target:port.</dd>
+        <dt>-o StrictHostKeyChecking=no <span style="opacity:.55">(inner)</span></dt><dd>The same prompt-skip, but for the <em>bastion</em> — a separate flag because it's a separate ssh process.</dd>
+        <dt>{{ ansible_user }}@{{ bastion_ip }}</dt><dd>Templates to <code>ubuntu@13.202.80.200</code> — who and where to log in for hop&nbsp;1.</dd>
+      </div>
+    </div>
+
+    <div class="note ok">
+      <span class="tag">Bonus — the jump happens only once</span>
+      <p>Tutorial-11's <code>ansible.cfg</code> sets <code>ssh_args = -o ControlMaster=auto -o ControlPersist=60s</code>. The first task opens the bastion pipe; every later task on that host <strong>reuses</strong> the same multiplexed connection for 60&nbsp;seconds instead of re-authenticating through the bastion each time. That's why a multi-task playbook stays fast even though every task technically goes two hops.</p>
+    </div>
+
+    <span class="step-pill">STEP 4 · the playbook (identical for every method in this guide)</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">install.yml</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">- </span><span class="tok-y">hosts</span>: appservers
+  <span class="tok-y">become</span>: <span class="tok-v">yes</span>
+  <span class="tok-y">tasks</span>:
+    <span class="tok-p">- </span><span class="tok-y">name</span>: Install packages
+      <span class="tok-y">apt</span>:                    <span class="tok-c"># use `yum` on Amazon Linux / RHEL</span>
+        <span class="tok-y">name</span>:
+          <span class="tok-p">- </span>nginx
+          <span class="tok-p">- </span>git
+        <span class="tok-y">state</span>: present
+        <span class="tok-y">update_cache</span>: <span class="tok-v">yes</span>
+
+    <span class="tok-p">- </span><span class="tok-y">name</span>: Start &amp; enable nginx
+      <span class="tok-y">service</span>:
+        <span class="tok-y">name</span>: nginx
+        <span class="tok-y">state</span>: started
+        <span class="tok-y">enabled</span>: <span class="tok-v">yes</span></pre>
+    </div>
+
+    <span class="step-pill">STEP 5 · run it</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">ansible-playbook</span> <span class="tok-v">-i</span> inventory.ini install.yml</pre>
+    </div>
+    <div class="note ok">
+      <span class="tag">Cloud-agnostic</span>
+      <p>This exact five-step setup works whether the bastion + app live in AWS, GCP, or Azure. Only the <em>firewall syntax</em> differs (SG rules vs VPC firewall rules + tags vs NSGs) — the Ansible never changes.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="proxycmd">
+    <span class="sec-num">SECTION 04</span>
+    <h2 class="sec">ProxyCommand vs. a native plugin — why both exist</h2>
+    <p>A natural question: <em>ProxyCommand is universal, so why does AWS ship a special <code>aws_ssm</code> connection plugin at all?</em> The answer is one line: <strong>ProxyCommand always carries SSH inside it.</strong></p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ProxyCommand still needs sshd on target; aws_ssm plugin does not">
+        <!-- Top: ProxyCommand -->
+        <text class="d-label" x="20" y="34" text-anchor="start">ProxyCommand (SSM / IAP / bastion)</text>
+        <rect class="d-node" x="20" y="48" width="110" height="46" rx="8"/>
+        <text class="d-sub" x="75" y="76" text-anchor="middle">Ansible SSH</text>
+        <path class="d-wire" d="M130 71 L 250 71"/>
+        <rect class="d-node" x="250" y="48" width="130" height="46" rx="8"/>
+        <text class="d-sub" x="315" y="70" text-anchor="middle">tunnel wraps</text>
+        <text class="d-sub" x="315" y="84" text-anchor="middle">the SSH stream</text>
+        <path class="d-wire" d="M380 71 L 500 71"/>
+        <rect class="d-node" x="500" y="48" width="200" height="46" rx="8" style="stroke:var(--ok)"/>
+        <text class="d-sub" x="600" y="70" text-anchor="middle" style="fill:var(--ok);font-weight:700">sshd MUST run</text>
+        <text class="d-sub" x="600" y="84" text-anchor="middle">+ key required</text>
+
+        <!-- divider -->
+        <line x1="20" y1="130" x2="700" y2="130" stroke="var(--line)" stroke-dasharray="4 4"/>
+
+        <!-- Bottom: aws_ssm -->
+        <text class="d-label" x="20" y="164" text-anchor="start">aws_ssm plugin (no SSH)</text>
+        <rect class="d-node" x="20" y="178" width="110" height="46" rx="8"/>
+        <text class="d-sub" x="75" y="206" text-anchor="middle">Ansible API</text>
+        <path class="d-wire-dash" d="M130 201 L 250 201"/>
+        <rect class="d-node" x="250" y="178" width="130" height="46" rx="8"/>
+        <text class="d-sub" x="315" y="200" text-anchor="middle">SSM API + S3</text>
+        <text class="d-sub" x="315" y="214" text-anchor="middle">for file copy</text>
+        <path class="d-wire-dash" d="M380 201 L 500 201"/>
+        <rect class="d-node" x="500" y="178" width="200" height="46" rx="8" style="stroke:var(--stop)"/>
+        <text class="d-sub" x="600" y="200" text-anchor="middle" style="fill:var(--stop);font-weight:700">NO sshd needed</text>
+        <text class="d-sub" x="600" y="214" text-anchor="middle">just the SSM agent</text>
+      </svg>
+      <figcaption>ProxyCommand only changes <em>where</em> the SSH connection originates — sshd must still exist. The plugin removes SSH entirely.</figcaption>
+    </figure>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>ProxyCommand<br>(incl. SSM-as-proxy)</th><th><code>aws_ssm</code> plugin</th></tr></thead>
+        <tbody>
+          <tr><td>sshd running on target</td><td class="yes">required</td><td class="no">not needed</td></tr>
+          <tr><td>SSH key</td><td class="yes">required</td><td class="no">not needed</td></tr>
+          <tr><td>Port 22 (even internal)</td><td class="yes">required</td><td class="no">not needed</td></tr>
+          <tr><td>Transport</td><td class="mono">SSH over tunnel</td><td class="mono">SSM API + S3</td></tr>
+          <tr><td>Use when</td><td>sshd + key are fine, just route it</td><td>pure IAM + agent, zero SSH</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note info">
+      <span class="tag">Takeaway</span>
+      <p>Use <strong>ProxyCommand</strong> when sshd and a key are available and you only need to route the connection — this works in all three clouds. Reach for the <strong><code>aws_ssm</code> plugin</strong> (or Azure Arc) only when you want to drop SSH completely: no daemon, no keys, no port 22 anywhere.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="aws">
+    <span class="sec-num">SECTION 05</span>
+    <h2 class="sec">AWS — SSM Session Manager <span class="chip aws" style="vertical-align:middle">no inbound ports</span></h2>
+    <p>When port 22 is closed to <em>everyone</em>, SSM sidesteps the whole problem. The target's SSM agent dials <strong>outbound</strong> to AWS on 443; commands flow back down that existing tunnel. Nothing inbound is exposed, and there's no bastion and no IP to whitelist.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AWS SSM: agent dials out to AWS, control node connects through SSM">
+        <rect class="d-node" x="20" y="66" width="140" height="56" rx="8"/>
+        <text class="d-label" x="90" y="90" text-anchor="middle">Control node</text>
+        <text class="d-sub" x="90" y="108" text-anchor="middle">AWS creds + plugin</text>
+
+        <ellipse cx="360" cy="94" rx="90" ry="46" class="d-cloud"/>
+        <text class="d-label" x="360" y="90" text-anchor="middle">AWS SSM</text>
+        <text class="d-sub" x="360" y="108" text-anchor="middle">managed service</text>
+
+        <rect class="d-cloud" x="560" y="40" width="140" height="108" rx="10"/>
+        <text class="d-sub" x="630" y="60" text-anchor="middle">private subnet</text>
+        <rect class="d-node" x="580" y="76" width="100" height="52" rx="8"/>
+        <text class="d-label" x="630" y="98" text-anchor="middle">App server</text>
+        <text class="d-sub" x="630" y="114" text-anchor="middle">SSM agent</text>
+
+        <path class="d-wire" d="M160 94 L 268 94"/>
+        <path class="d-wire-dash" d="M578 100 C 520 130, 470 120, 452 104"/>
+        <text class="d-tag" x="515" y="140" text-anchor="middle">outbound 443 ↗</text>
+      </svg>
+      <figcaption>Zero inbound rules — the agent's outbound 443 connection is the whole path</figcaption>
+    </figure>
+
+    <h4>Prerequisites</h4>
+    <div class="kv">
+      <dt>on target</dt><dd>SSM agent (preinstalled on Amazon Linux 2 &amp; recent Ubuntu AMIs)</dd>
+      <dt>IAM role</dt><dd>attach <code>AmazonSSMManagedInstanceCore</code> to the instance</dd>
+      <dt>on control node</dt><dd>AWS CLI, Session Manager plugin, <code>boto3</code>, and the <code>community.aws</code> collection</dd>
+    </div>
+
+    <span class="step-pill">STEP 1 · install the pieces on the control node</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">pip</span> install boto3
+<span class="tok-k">ansible-galaxy</span> collection install community.aws
+
+<span class="tok-c"># Session Manager plugin (Ubuntu example)</span>
+<span class="tok-k">curl</span> <span class="tok-s">"https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb"</span> -o smp.deb
+<span class="tok-k">sudo</span> dpkg -i smp.deb</pre>
+    </div>
+
+    <span class="step-pill">STEP 2 · inventory — note the instance ID, not an IP</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">inventory.ini</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">[appservers]</span>
+app1 <span class="tok-v">ansible_host</span>=i-0abc123def4567890    <span class="tok-c"># ← EC2 instance ID</span>
+
+<span class="tok-p">[appservers:vars]</span>
+<span class="tok-v">ansible_connection</span>=aws_ssm
+<span class="tok-v">ansible_aws_ssm_bucket_name</span>=my-ssm-transfer-bucket   <span class="tok-c"># S3 bucket SSM uses to shuttle files</span>
+<span class="tok-v">ansible_aws_ssm_region</span>=ap-south-1</pre>
+    </div>
+    <div class="note">
+      <span class="tag" style="color:var(--wire)">What changed vs. the bastion setup</span>
+      <p><code>ansible_host</code> is now the <strong>instance ID</strong>. <code>ansible_connection=aws_ssm</code> swaps SSH for the SSM transport. The S3 bucket is required — SSM copies task files through it, so the instance role needs read access to that bucket.</p>
+    </div>
+
+    <span class="step-pill">STEP 3 · same playbook, then run</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">ansible-playbook</span> <span class="tok-v">-i</span> inventory.ini install.yml</pre>
+    </div>
+    <div class="note ok">
+      <span class="tag">The ephemeral-IP problem disappears</span>
+      <p>Because nothing inbound is exposed, there's no firewall rule to keep in sync with a changing control-node IP. This is the most robust cross-cloud answer <em>when the target is in AWS</em>.</p>
+    </div>
+
+    <h4>Variant — SSM as a ProxyCommand (keep SSH)</h4>
+    <p>If sshd and keys <em>are</em> present and you'd rather stay in pure-SSH land, SSM can be the tunnel instead of the transport:</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">~/.ssh/config · SSM tunnel</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-y">Host</span> i-* mi-*
+    <span class="tok-y">ProxyCommand</span> sh -c <span class="tok-s">"aws ssm start-session --target %h \
+      --document-name AWS-StartSSHSession --parameters portNumber=22"</span></pre>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="gcp">
+    <span class="sec-num">SECTION 06</span>
+    <h2 class="sec">GCP — IAP TCP forwarding <span class="chip gcp" style="vertical-align:middle">no inbound ports</span></h2>
+    <p>GCP's equivalent of SSM is <strong>IAP (Identity-Aware Proxy) TCP forwarding</strong>. The target needs no public IP and no bastion; Google's IAP service reaches the instance internally. You only allow ingress from Google's IAP range, never from the internet.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="GCP IAP: control node tunnels through Google IAP to the private instance">
+        <rect class="d-node" x="20" y="66" width="140" height="56" rx="8"/>
+        <text class="d-label" x="90" y="90" text-anchor="middle">Control node</text>
+        <text class="d-sub" x="90" y="108" text-anchor="middle">gcloud + IAP role</text>
+
+        <ellipse cx="360" cy="94" rx="94" ry="46" class="d-cloud"/>
+        <text class="d-label" x="360" y="90" text-anchor="middle">Google IAP</text>
+        <text class="d-sub" x="360" y="108" text-anchor="middle">35.235.240.0/20</text>
+
+        <rect class="d-cloud" x="560" y="40" width="140" height="108" rx="10"/>
+        <text class="d-sub" x="630" y="60" text-anchor="middle">private subnet</text>
+        <rect class="d-node" x="580" y="76" width="100" height="52" rx="8"/>
+        <text class="d-label" x="630" y="98" text-anchor="middle">App server</text>
+        <text class="d-sub" x="630" y="114" text-anchor="middle">no public IP</text>
+
+        <path class="d-wire" d="M160 94 L 264 94"/>
+        <path class="d-wire" d="M456 94 L 578 94"/>
+        <text class="d-tag" x="515" y="86" text-anchor="middle">IAP tunnel</text>
+      </svg>
+      <figcaption>Allow SSH only from Google's IAP CIDR — the tunnel reaches the instance from there</figcaption>
+    </figure>
+
+    <div class="note info">
+      <span class="tag">SSH still lives underneath</span>
+      <p>Unlike <code>aws_ssm</code>, IAP is a <em>tunnel</em>, not an SSH replacement — sshd and a key are still required on the target. It removes the <strong>inbound port exposure</strong>, not the SSH dependency.</p>
+    </div>
+
+    <h4>Prerequisites</h4>
+    <div class="kv">
+      <dt>on control node</dt><dd><code>gcloud</code> CLI installed &amp; authenticated</dd>
+      <dt>IAM</dt><dd>your identity holds the <em>IAP-Secured Tunnel User</em> role</dd>
+      <dt>firewall</dt><dd>ingress on 22 from <code>35.235.240.0/20</code> only</dd>
+    </div>
+
+    <span class="step-pill">STEP 1 · firewall rule for the IAP range</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">gcloud</span> compute firewall-rules create allow-iap-ssh <span class="tok-p">\</span>
+  <span class="tok-v">--allow</span> tcp:22 <span class="tok-p">\</span>
+  <span class="tok-v">--source-ranges</span> 35.235.240.0/20 <span class="tok-p">\</span>
+  <span class="tok-v">--target-tags</span> appserver</pre>
+    </div>
+
+    <span class="step-pill">STEP 2 · ~/.ssh/config with the IAP ProxyCommand</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">~/.ssh/config</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-y">Host</span> appserver
+    <span class="tok-y">HostName</span>      &lt;INSTANCE_NAME&gt;      <span class="tok-c"># the GCE instance name, not an IP</span>
+    <span class="tok-y">User</span>          your-user
+    <span class="tok-y">IdentityFile</span>  ~/.ssh/gcp-key
+    <span class="tok-y">ProxyCommand</span>  gcloud compute start-iap-tunnel %h 22 <span class="tok-p">\</span>
+                  --listen-on-stdin --zone=asia-south1-a</pre>
+    </div>
+
+    <span class="step-pill">STEP 3 · inventory + run</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">inventory.ini</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">[appservers]</span>
+app1 <span class="tok-v">ansible_host</span>=appserver     <span class="tok-c"># the ssh-config alias; IAP handled by ProxyCommand</span></pre>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">ansible-playbook</span> <span class="tok-v">-i</span> inventory.ini install.yml</pre>
+    </div>
+    <div class="note warn">
+      <span class="tag">One honest caveat</span>
+      <p>That IAP firewall rule <em>does</em> allow 22 from Google's range — that's how IAP reaches in. If literally every port is blocked including the IAP CIDR, nothing connects and you'd need serial-console access to fix the firewall first.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="azure">
+    <span class="sec-num">SECTION 07</span>
+    <h2 class="sec">Azure — Bastion tunnel &amp; Arc <span class="chip azure" style="vertical-align:middle">no inbound ports</span></h2>
+    <p>Azure gives you two "no open port" routes. <strong>Azure Bastion</strong> is a managed jump service that reaches the VM privately — you open a local tunnel and point Ansible at localhost. <strong>Azure Arc</strong> is the agent-only, SSH-free route, closest in spirit to <code>aws_ssm</code>.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Azure Bastion opens a local tunnel to localhost that Ansible connects to">
+        <rect class="d-node" x="20" y="72" width="150" height="60" rx="8"/>
+        <text class="d-label" x="95" y="96" text-anchor="middle">Control node</text>
+        <text class="d-sub" x="95" y="114" text-anchor="middle">az CLI · localhost:50022</text>
+
+        <ellipse cx="370" cy="102" rx="96" ry="48" class="d-cloud"/>
+        <text class="d-label" x="370" y="98" text-anchor="middle">Azure Bastion</text>
+        <text class="d-sub" x="370" y="116" text-anchor="middle">managed · private reach</text>
+
+        <rect class="d-cloud" x="560" y="46" width="140" height="112" rx="10"/>
+        <text class="d-sub" x="630" y="66" text-anchor="middle">private VNet</text>
+        <rect class="d-node" x="580" y="82" width="100" height="54" rx="8"/>
+        <text class="d-label" x="630" y="105" text-anchor="middle">Azure VM</text>
+        <text class="d-sub" x="630" y="121" text-anchor="middle">no public IP</text>
+
+        <path class="d-wire-dash" d="M170 102 L 272 102"/>
+        <text class="d-tag" x="220" y="94" text-anchor="middle">tunnel</text>
+        <path class="d-wire" d="M466 102 L 578 102"/>
+      </svg>
+      <figcaption>Bastion opens <code>localhost:50022</code> → Ansible connects to 127.0.0.1, the tunnel does the hop</figcaption>
+    </figure>
+
+    <h3>Option A · Azure Bastion tunnel (SSH under the hood)</h3>
+    <div class="note info">
+      <span class="tag">Why localhost, not ProxyCommand</span>
+      <p>Unlike SSM/IAP, Azure Bastion doesn't cleanly slot into a native <code>ProxyCommand</code>. Its supported Ansible pattern is a <strong>separate long-lived tunnel</strong> to a local port, which Ansible then targets. Start the tunnel, run the playbook, close the tunnel.</p>
+    </div>
+
+    <span class="step-pill">STEP 1 · open the tunnel to a local port</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell · leave this running</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">az</span> network bastion tunnel <span class="tok-p">\</span>
+  <span class="tok-v">--name</span> myBastion <span class="tok-p">\</span>
+  <span class="tok-v">--resource-group</span> myRG <span class="tok-p">\</span>
+  <span class="tok-v">--target-resource-id</span> &lt;VM_RESOURCE_ID&gt; <span class="tok-p">\</span>
+  <span class="tok-v">--resource-port</span> 22 <span class="tok-p">\</span>
+  <span class="tok-v">--port</span> 50022        <span class="tok-c"># opens localhost:50022 → VM:22</span></pre>
+    </div>
+
+    <span class="step-pill">STEP 2 · point the inventory at localhost</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">inventory.ini</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-p">[appservers]</span>
+app1 <span class="tok-v">ansible_host</span>=127.0.0.1 <span class="tok-v">ansible_port</span>=50022 <span class="tok-v">ansible_user</span>=azureuser
+
+<span class="tok-p">[appservers:vars]</span>
+<span class="tok-v">ansible_ssh_private_key_file</span>=~/.ssh/azure-key</pre>
+    </div>
+
+    <span class="step-pill">STEP 3 · run (in a second terminal, tunnel still up)</span>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-k">ansible-playbook</span> <span class="tok-v">-i</span> inventory.ini install.yml</pre>
+    </div>
+
+    <h3>Option B · Azure Arc (agent-only, no SSH)</h3>
+    <p>The VM runs the <strong>Connected Machine (Arc) agent</strong>, which dials outbound to Azure — the same model as SSM. No inbound port, no bastion, and you push commands over the Arc channel rather than an SSH-based Ansible connection.</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">shell · run a command through Arc</span><button class="copy" onclick="cp(this)">copy</button></div>
+<pre><span class="tok-c"># install nginx on an Arc-connected machine — no SSH, no open port</span>
+<span class="tok-k">az</span> connectedmachine run-command create <span class="tok-p">\</span>
+  <span class="tok-v">--name</span> installNginx <span class="tok-p">\</span>
+  <span class="tok-v">--machine-name</span> myArcVM <span class="tok-p">\</span>
+  <span class="tok-v">--resource-group</span> myRG <span class="tok-p">\</span>
+  <span class="tok-v">--location</span> centralindia <span class="tok-p">\</span>
+  <span class="tok-v">--script</span> <span class="tok-s">"apt-get update &amp;&amp; apt-get install -y nginx"</span></pre>
+    </div>
+    <div class="note">
+      <span class="tag" style="color:var(--wire)">Arc + Ansible</span>
+      <p>For a full Ansible workflow over Arc you'd typically use SSH-over-Arc (which still opens a local tunnel like Option A) or wrap <code>run-command</code> calls in an <code>ansible.builtin.command</code> task on the control node. Arc's strength is the SSH-free, outbound-only reach when a VM must stay fully sealed.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <section id="matrix">
+    <span class="sec-num">SECTION 08</span>
+    <h2 class="sec">The full comparison matrix</h2>
+
+    <div class="cloudstrip">
+      <span class="ct aws">AWS</span>
+      <span class="ct gcp">GCP</span>
+      <span class="ct azure">Azure</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>AWS</th><th>GCP</th><th>Azure</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Self-run bastion</strong><br><span class="subtle">pure SSH</span></td>
+            <td class="yes">identical</td><td class="yes">identical</td><td class="yes">identical</td>
+          </tr>
+          <tr>
+            <td><strong>Managed tunnel</strong><br><span class="subtle">no inbound port</span></td>
+            <td class="mono">SSM Session Manager</td>
+            <td class="mono">IAP TCP forwarding</td>
+            <td class="mono">Azure Bastion</td>
+          </tr>
+          <tr>
+            <td><strong>Tunnel as ProxyCommand</strong></td>
+            <td class="yes">clean</td>
+            <td class="yes">clean</td>
+            <td class="maybe">prefers local tunnel</td>
+          </tr>
+          <tr>
+            <td><strong>SSH-free / agent-only</strong></td>
+            <td class="mono"><code>aws_ssm</code> plugin</td>
+            <td class="no">— (IAP still needs SSH)</td>
+            <td class="mono">Azure Arc run-command</td>
+          </tr>
+          <tr>
+            <td><strong>Ansible connection</strong></td>
+            <td class="mono">aws_ssm</td>
+            <td class="mono">ssh + IAP ProxyCommand</td>
+            <td class="mono">ssh → localhost tunnel</td>
+          </tr>
+          <tr>
+            <td><strong>Firewall to allow</strong></td>
+            <td>none inbound</td>
+            <td class="mono">35.235.240.0/20</td>
+            <td>none inbound</td>
+          </tr>
+          <tr>
+            <td><strong>Target addressed by</strong></td>
+            <td class="mono">instance ID</td>
+            <td class="mono">instance name</td>
+            <td class="mono">resource ID</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Choosing in one glance</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Your situation</th><th>Use this</th></tr></thead>
+        <tbody>
+          <tr><td>22 open to a bastion, sshd + key present</td><td><strong>Pattern A</strong> — bastion + ProxyJump (any cloud)</td></tr>
+          <tr><td>All inbound closed, but sshd + key present</td><td>Managed tunnel as <strong>ProxyCommand</strong> — SSM (AWS) · IAP (GCP) · Bastion tunnel (Azure)</td></tr>
+          <tr><td>No sshd, no keys, no port 22 at all</td><td><strong>Agent-only</strong> — <code>aws_ssm</code> (AWS) · Azure Arc (Azure)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note ok">
+      <span class="tag">One line to remember</span>
+      <p>ProxyCommand is universal but always carries SSH inside it. The self-run bastion is the one setup that's <strong>byte-for-byte identical across all three clouds</strong>. Cloud-specific tunnels earn their keep only when inbound ports are fully sealed.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="mono">Ansible · cross-cloud private-server access — AWS SSM · GCP IAP · Azure Bastion &amp; Arc</p>
+    <p class="subtle">The <code>install.yml</code> playbook is the same everywhere — swap <code>apt</code> for <code>yum</code> on RHEL-family targets. Only the connection method and firewall syntax change per cloud.</p>
+  </div>
+</footer>
+
+<script>
+function cp(btn){
+  const pre = btn.closest('.code').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    const old = btn.textContent;
+    btn.textContent = 'copied ✓';
+    btn.classList.add('done');
+    setTimeout(()=>{btn.textContent=old;btn.classList.remove('done')},1400);
+  }).catch(()=>{btn.textContent='select+copy'});
+}
+</script>
+</body>
+</html>

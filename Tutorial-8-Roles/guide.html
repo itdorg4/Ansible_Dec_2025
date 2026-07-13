@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial 8 · Roles — Ansible Guide</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6472; --line:#e6e8f0;
+    --brand:#6366f1; --brand2:#8b5cf6; --brand-soft:#eef0ff;
+    --code-bg:#1a1f2e; --code-ink:#e6e9f2; --term-green:#5eead4; --term-blue:#7dd3fc; --term-dim:#8b94a7;
+    --ok:#10b981; --ok-soft:#e7f8f1; --warn:#f59e0b; --warn-soft:#fdf4e3; --info:#3b82f6; --info-soft:#e8f1ff; --danger:#ef4444; --danger-soft:#fdeaea;
+    --radius:16px; --shadow:0 6px 24px rgba(31,36,48,.07),0 2px 6px rgba(31,36,48,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1320; --card:#161b2b; --ink:#e7eaf3; --muted:#9aa3b7; --line:#252c40;
+      --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#1c2136;
+      --code-bg:#0c1020; --code-ink:#e6e9f2;
+      --ok:#34d399; --ok-soft:#12291f; --warn:#fbbf24; --warn-soft:#2a2211; --info:#60a5fa; --info-soft:#12203a; --danger:#f87171; --danger-soft:#2c1414;
+      --shadow:0 8px 30px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  /* Hero */
+  header.hero{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:52px 0 60px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(1200px 300px at 80% -20%,rgba(255,255,255,.18),transparent)}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 14px;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.04em}
+  header.hero h1{margin:16px 0 8px;font-size:2.4rem;line-height:1.15;font-weight:800}
+  header.hero p{margin:0;font-size:1.12rem;opacity:.95;max-width:60ch}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600}
+
+  /* Sticky sub-nav */
+  nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+  nav.toc a{white-space:nowrap;color:var(--muted);font-weight:600;font-size:.9rem;padding:7px 12px;border-radius:9px}
+  nav.toc a:hover{background:var(--brand-soft);color:var(--brand);text-decoration:none}
+
+  main{padding:36px 0 80px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:26px 28px;margin:0 0 22px}
+  section h2{margin:0 0 6px;font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:10px}
+  section h2 .ic{font-size:1.35rem}
+  section h3{margin:26px 0 8px;font-size:1.12rem;font-weight:700}
+  .lead{color:var(--muted);font-size:1.05rem;margin:.2rem 0 1rem}
+  p{margin:.6rem 0}
+  ul,ol{margin:.5rem 0 .5rem;padding-left:1.3rem}
+  li{margin:.3rem 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+    background:var(--brand-soft);color:var(--brand);padding:.12em .45em;border-radius:6px}
+  @media (prefers-color-scheme:dark){code{color:var(--brand2)}}
+
+  /* Code block */
+  .code{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid rgba(255,255,255,.06)}
+  .code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .code .fname{margin-left:8px;color:var(--term-dim);font-family:ui-monospace,monospace;font-size:.8rem}
+  .code .lang{margin-left:auto;color:var(--term-dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto}
+  .code code{background:none;color:var(--code-ink);padding:0;font-size:.86rem;line-height:1.6}
+  .code .c{color:#7c88a1}      /* comment */
+  .code .k{color:#c4b5fd}      /* key */
+  .code .s{color:#86efac}      /* string */
+  .code .v{color:#7dd3fc}      /* var/jinja */
+
+  /* Terminal */
+  .term{background:var(--code-bg);border-radius:12px;padding:14px 16px;margin:12px 0;overflow-x:auto;border:1px solid rgba(255,255,255,.06)}
+  .term code{background:none;color:var(--term-green);padding:0;font-size:.86rem;display:block;white-space:pre;font-family:ui-monospace,monospace}
+  .term .p{color:var(--term-blue);user-select:none}
+  .term .o{color:var(--term-dim)}
+
+  /* Callouts */
+  .note{border-radius:12px;padding:14px 16px 14px 16px;margin:14px 0;border:1px solid transparent;display:flex;gap:12px;font-size:.96rem}
+  .note .ni{font-size:1.15rem;line-height:1.4}
+  .note.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+  .note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+  .note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+  .note.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+  .note b{font-weight:700}
+
+  /* Steps */
+  .steps{counter-reset:s;margin:16px 0;padding:0;list-style:none}
+  .steps>li{position:relative;padding:2px 0 16px 46px;margin:0}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;
+    width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:2px;width:2px;background:var(--line)}
+  .steps b{font-weight:700}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem;overflow:hidden;border-radius:10px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  .tbl thead th{background:var(--brand-soft);color:var(--ink);font-weight:700}
+  .tbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--brand-soft) 40%,transparent)}
+
+  /* File tree */
+  .tree{background:var(--code-bg);border-radius:12px;padding:16px 18px;margin:12px 0;border:1px solid rgba(255,255,255,.06)}
+  .tree code{background:none;color:var(--code-ink);font-size:.85rem;white-space:pre;display:block;font-family:ui-monospace,monospace}
+  .tree .d{color:var(--term-blue)}.tree .cm{color:#7c88a1}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:10px 0}
+  .kv dt{font-family:ui-monospace,monospace;color:var(--brand);font-size:.9rem}
+  .kv dd{margin:0}
+
+  footer{text-align:center;color:var(--muted);padding:30px 20px 50px;font-size:.9rem}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pill{font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+  @media(max-width:640px){header.hero h1{font-size:1.9rem}section{padding:20px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">📦 Ansible Tutorial 8</span>
+    <h1>Roles</h1>
+    <p>Package tasks, handlers, templates, and defaults into one reusable, shareable unit — Ansible auto-loads it by folder convention, so a play just says <code>roles: [webserver]</code>.</p>
+    <div class="hero-meta">
+      <span class="chip">⏱️ ~20 min</span>
+      <span class="chip">🧱 standard layout</span>
+      <span class="chip">♻️ DRY &amp; reusable</span>
+      <span class="chip">🌌 ansible-galaxy</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#goal">Goal</a>
+    <a href="#layout">Files</a>
+    <a href="#run">Run it</a>
+    <a href="#site">site.yaml</a>
+    <a href="#inside">Inside the role</a>
+    <a href="#vars">defaults vs vars</a>
+    <a href="#reuse">Reuse &amp; Galaxy</a>
+    <a href="#cheats">Cheatsheet</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="goal">
+    <h2><span class="ic">🎯</span>What you'll build</h2>
+    <p class="lead">In this lab you'll deploy a web server without writing a single task in your playbook. All the work lives in a <b>role</b> — a self-contained bundle of tasks, handlers, templates, and variables in a standard directory layout that Ansible loads for you. Your play just names it.</p>
+    <p>By the end you'll have:</p>
+    <ul>
+      <li>Run a play whose entire body is <code>roles: [webserver]</code> — no <code>tasks:</code> block at all.</li>
+      <li>Traced how Ansible auto-loads <code>tasks/</code>, <code>handlers/</code>, <code>templates/</code>, <code>defaults/</code>, and <code>vars/</code> from the role folder by name.</li>
+      <li>Overridden a role <b>default</b> from the play, and seen why <code>vars/</code> is the one you can't easily touch.</li>
+      <li>Scaffolded a fresh role with <code>ansible-galaxy init</code>.</li>
+    </ul>
+    <div class="note info"><span class="ni">💡</span><div><b>Keep this in mind as you go:</b> your play stops spelling out every task. It names the role — <code>roles: [webserver]</code> — and Ansible pulls in that role's tasks, handlers, templates, and variables automatically. That convention is the whole feature.</div></div>
+  </section>
+
+  <section id="layout">
+    <h2><span class="ic">🗂️</span>Look at your files</h2>
+    <p class="lead">Open the <code>Tutorial-8-Roles/</code> folder. Everything the role owns lives under <code>roles/&lt;role-name&gt;/</code>, and inside each reserved subdirectory Ansible looks for a <code>main.yaml</code> and loads it automatically — you never write an <code>include</code> or a path.</p>
+    <div class="tree"><code><span class="d">Tutorial-8-Roles/</span>
+├── ansible.cfg                  <span class="cm"># inventory + SSH defaults</span>
+├── hosts.yml                    <span class="cm"># the web group</span>
+├── site.yaml                    <span class="cm"># the play — just lists roles: [webserver]</span>
+└── <span class="d">roles/</span>
+    └── <span class="d">webserver/</span>
+        ├── <span class="d">defaults/</span>main.yaml   <span class="cm"># default vars (lowest precedence, easy to override)</span>
+        ├── <span class="d">vars/</span>main.yaml       <span class="cm"># role vars (high precedence, hard to override)</span>
+        ├── <span class="d">tasks/</span>main.yaml      <span class="cm"># the tasks Ansible runs — the entry point</span>
+        ├── <span class="d">handlers/</span>main.yaml   <span class="cm"># handlers this role can notify</span>
+        ├── <span class="d">templates/</span>          <span class="cm"># .j2 files — template: finds them here</span>
+        │   └── index.html.j2
+        ├── <span class="d">files/</span>              <span class="cm"># static files — copy: finds them here</span>
+        └── <span class="d">meta/</span>main.yaml       <span class="cm"># role metadata + dependencies (Galaxy info)</span></code></div>
+    <p>Use this table to know what belongs where before you open anything:</p>
+    <table class="tbl">
+      <thead><tr><th>Folder</th><th>Auto-loaded file</th><th>What it holds</th></tr></thead>
+      <tbody>
+        <tr><td><code>tasks/</code></td><td><code>main.yaml</code></td><td>The list of tasks — this is the role's entry point when it runs.</td></tr>
+        <tr><td><code>handlers/</code></td><td><code>main.yaml</code></td><td>Handlers the role's tasks can <code>notify</code> (e.g. "Restart web").</td></tr>
+        <tr><td><code>templates/</code></td><td><em>(referenced by name)</em></td><td>Jinja2 <code>.j2</code> files — the <code>template</code> module looks here automatically, so <code>src: index.html.j2</code> needs no path.</td></tr>
+        <tr><td><code>files/</code></td><td><em>(referenced by name)</em></td><td>Static files — the <code>copy</code> module looks here automatically.</td></tr>
+        <tr><td><code>defaults/</code></td><td><code>main.yaml</code></td><td>Default variable values — <b>lowest</b> precedence, meant to be overridden.</td></tr>
+        <tr><td><code>vars/</code></td><td><code>main.yaml</code></td><td>Role variables — <b>high</b> precedence, for values that shouldn't change.</td></tr>
+        <tr><td><code>meta/</code></td><td><code>main.yaml</code></td><td>Metadata: author, description, min Ansible version, and role dependencies.</td></tr>
+      </tbody>
+    </table>
+    <div class="note ok"><span class="ni">✅</span><div>You only create the folders you need. Notice this role has no <code>files/</code> content — it renders a template instead of copying a static file. Standard folders you leave out are simply ignored, so don't feel obliged to fill them all.</div></div>
+  </section>
+
+  <section id="run">
+    <h2><span class="ic">▶️</span>Run it now</h2>
+    <p class="lead">Before you read any YAML, run the play and watch the role do the work.</p>
+    <ul class="steps">
+      <li><b>Move into the lab folder.</b>
+        <div class="term"><code><span class="p">$ </span>cd Tutorial-8-Roles</code></div>
+      </li>
+      <li><b>Preview first — no host is touched.</b>
+        <div class="term"><code><span class="p">$ </span>ansible-playbook site.yaml --check</code></div>
+        You should see the role's three tasks listed by name — <i>Install web package</i>, <i>Deploy index page from template</i>, <i>Ensure service running</i> — even though <code>site.yaml</code> names none of them.
+      </li>
+      <li><b>Apply it for real.</b>
+        <div class="term"><code><span class="p">$ </span>ansible-playbook site.yaml</code></div>
+        On a fresh host, <i>Install web package</i> and <i>Deploy index page from template</i> both report <code>changed</code> (yellow), and the <i>Restart web</i> handler fires once at the very end — because the page it rendered was new.
+      </li>
+      <li><b>Run it a second time.</b> Same command, no edits.
+        <div class="term"><code><span class="p">$ </span>ansible-playbook site.yaml</code></div>
+        Now every task reports <code>ok</code>, not <code>changed</code>, and the recap ends with <code>changed=0</code>. The handler does <i>not</i> fire.
+        <div class="term"><code><span class="o">PLAY RECAP ****************************************</span>
+<span class="o">node1  : ok=4   changed=0   unreachable=0   failed=0</span></code></div>
+      </li>
+    </ul>
+    <div class="note ok"><span class="ni">🧭</span><div>Look at what you typed: nothing on the command line mentions the role's internals. You ran the play; the play named the role; Ansible found <code>roles/webserver/</code> and wired in its tasks, handlers, templates, and variables on its own.</div></div>
+    <div class="note warn"><span class="ni">⚠️</span><div>If the run can't connect, check that the hosts in <code>hosts.yml</code> are reachable over SSH as <code>ubuntu</code> with the key named in <code>ansible.cfg</code> (<code>~/Downloads/june2026.pem</code>).</div></div>
+  </section>
+
+  <section id="site">
+    <h2><span class="ic">📜</span>Read the play</h2>
+    <p class="lead">Now open <code>site.yaml</code> and see how little it takes to trigger everything you just watched.</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">site.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Roles demo
+  <span class="k">hosts:</span> web
+  <span class="k">become:</span> <span class="s">true</span>
+  <span class="k">roles:</span>
+    - webserver</code></pre>
+    </div>
+    <ul class="steps">
+      <li><b>Check the target with <code>hosts: web</code>.</b> You're aiming at the <code>web</code> group defined in <code>hosts.yml</code> — the same inventory pattern you've used all along.</li>
+      <li><b>Note <code>become: true</code>.</b> You need root to install a package and write into <code>/var/www</code>, so leave this on.</li>
+      <li><b>Find the one line that does everything: <code>roles:</code> → <code>webserver</code>.</b> That single entry makes Ansible load <code>roles/webserver/tasks/main.yaml</code> and run it, make the role's handlers available to <code>notify</code>, resolve <code>src: index.html.j2</code> against <code>roles/webserver/templates/</code>, and merge in <code>defaults/</code> then <code>vars/</code>. No task list, no <code>src</code> paths — the convention does the wiring.</li>
+      <li><b>Compare it to Tutorial 7.</b> That playbook spelled out every <code>apt</code>, <code>template</code>, and <code>service</code> task inline. This one is three lines of intent — the "how" moved into the role, and you can now point any play at it.</li>
+    </ul>
+    <div class="note ok"><span class="ni">🧭</span><div>Because <code>template</code> resolves relative to the role, <code>src: index.html.j2</code> "just works" — Ansible looks in this role's own <code>templates/</code> folder. That's why you'll never see a role task hardcode <code>roles/webserver/templates/...</code>.</div></div>
+  </section>
+
+  <section id="inside">
+    <h2><span class="ic">🔧</span>Look inside the role</h2>
+    <p class="lead">Open each file below in turn and match it to what you saw on screen during the run.</p>
+
+    <h3>tasks/main.yaml — the entry point</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/tasks/main.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Install web package
+  <span class="k">apt:</span>
+    <span class="k">name:</span> <span class="v">"{{ web_package }}"</span>       <span class="c"># from defaults/ → nginx</span>
+    <span class="k">state:</span> present
+    <span class="k">update_cache:</span> <span class="s">true</span>
+
+<span class="k">- name:</span> Deploy index page from template
+  <span class="k">template:</span>
+    <span class="k">src:</span> index.html.j2            <span class="c"># resolved in this role's templates/</span>
+    <span class="k">dest:</span> /var/www/html/index.html
+  <span class="k">notify:</span> Restart web             <span class="c"># fires the role's handler on change</span>
+
+<span class="k">- name:</span> Ensure service running
+  <span class="k">service:</span>
+    <span class="k">name:</span> <span class="v">"{{ web_service }}"</span>       <span class="c"># from vars/ → nginx</span>
+    <span class="k">state:</span> started
+    <span class="k">enabled:</span> <span class="s">true</span></code></pre>
+    </div>
+
+    <h3>handlers/main.yaml — notified by name</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/handlers/main.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Restart web              <span class="c"># the name the task notifies</span>
+  <span class="k">service:</span>
+    <span class="k">name:</span> <span class="v">"{{ web_service }}"</span>
+    <span class="k">state:</span> restarted</code></pre>
+    </div>
+
+    <h3>templates/index.html.j2 — rendered per host</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/templates/index.html.j2</span><span class="lang">jinja2</span></div>
+<pre><code>&lt;h1&gt;<span class="v">{{ site_title }}</span>&lt;/h1&gt;
+&lt;p&gt;<span class="v">{{ inventory_hostname }}</span> on port <span class="v">{{ web_port }}</span>&lt;/p&gt;</code></pre>
+    </div>
+
+    <h3>meta/main.yaml — role metadata</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/meta/main.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">galaxy_info:</span>
+  <span class="k">role_name:</span> webserver
+  <span class="k">author:</span> itdefined
+  <span class="k">description:</span> Install and configure a web server
+  <span class="k">min_ansible_version:</span> <span class="s">"2.9"</span>
+<span class="k">dependencies:</span> []            <span class="c"># other roles to run first (none here)</span></code></pre>
+    </div>
+
+    <ul class="steps">
+      <li><b>Read <code>tasks/main.yaml</code> top to bottom.</b> These are the three task names you watched scroll past: install <code>{{ web_package }}</code> with apt, render the template to <code>/var/www/html/index.html</code>, then make sure <code>{{ web_service }}</code> is started and enabled on boot.</li>
+      <li><b>Follow the <code>notify:</code> arrow.</b> The template task notifies <i>"Restart web"</i>, and the handler in <code>handlers/main.yaml</code> is available to it automatically — you wired nothing. It runs <b>once at the end</b>, and only if the rendered page actually changed. That's exactly why it fired on your first run and stayed silent on your second.</li>
+      <li><b>Spot where the template's values come from.</b> <code>site_title</code> and <code>web_port</code> come from <code>defaults/</code>; <code>inventory_hostname</code> is a built-in fact. Every host renders its own name, so one template produces a different page per host.</li>
+      <li><b>Skim <code>meta/main.yaml</code>.</b> <code>galaxy_info</code> is what Galaxy would show on the role's page, and <code>dependencies</code> lists roles that must run before this one — it's empty here, so <code>webserver</code> stands alone.</li>
+      <li><b>Prove the handler logic to yourself.</b> Edit <code>site_title</code> in <code>roles/webserver/defaults/main.yaml</code>, save, and re-run.
+        <div class="term"><code><span class="p">$ </span>ansible-playbook site.yaml</code></div>
+        Only <i>Deploy index page from template</i> reports <code>changed</code>, and <i>Restart web</i> fires once at the end. The apt and service tasks stay <code>ok</code>.
+      </li>
+    </ul>
+  </section>
+
+  <section id="vars">
+    <h2><span class="ic">⚖️</span>defaults vs vars — which one wins</h2>
+    <p class="lead">You just used variables from two different folders. The difference between them is entirely <b>precedence</b> — how easily a value from outside the role can override them.</p>
+    <table class="tbl">
+      <thead><tr><th></th><th><code>defaults/main.yaml</code></th><th><code>vars/main.yaml</code></th></tr></thead>
+      <tbody>
+        <tr><td><b>Precedence</b></td><td><b>Lowest</b> — almost anything beats it</td><td><b>High</b> — only extra-vars &amp; a few others beat it</td></tr>
+        <tr><td><b>Meant for</b></td><td>Sensible defaults you expect callers to override</td><td>Internal values that should stay fixed</td></tr>
+        <tr><td><b>In this role</b></td><td><code>web_package: nginx</code><br><code>web_port: 80</code><br><code>site_title: "Deployed via Role"</code></td><td><code>web_service: nginx</code></td></tr>
+        <tr><td><b>Override it?</b></td><td>Easy — from the play, group_vars, host_vars, <code>-e</code>…</td><td>Hard — treat it as a constant of the role</td></tr>
+      </tbody>
+    </table>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/defaults/main.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">web_package:</span> nginx
+<span class="k">web_port:</span> <span class="s">80</span>
+<span class="k">site_title:</span> <span class="s">"Deployed via Role"</span></code></pre>
+    </div>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">roles/webserver/vars/main.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">web_service:</span> nginx        <span class="c"># fixed — the role always manages nginx</span></code></pre>
+    </div>
+    <h3>Override a default from the play</h3>
+    <p>Try it. Swap the short role entry in <code>site.yaml</code> for the long form, which takes its own <code>vars:</code> block:</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">site.yaml — overriding a default</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Roles demo
+  <span class="k">hosts:</span> web
+  <span class="k">become:</span> <span class="s">true</span>
+  <span class="k">roles:</span>
+    - <span class="k">role:</span> webserver
+      <span class="k">vars:</span>
+        <span class="k">web_port:</span> <span class="s">8080</span>       <span class="c"># beats defaults/main.yaml's 80</span></code></pre>
+    </div>
+    <ul class="steps">
+      <li><b>Re-run the play with that change in place.</b>
+        <div class="term"><code><span class="p">$ </span>ansible-playbook site.yaml</code></div>
+        <i>Deploy index page from template</i> reports <code>changed</code>, because the rendered page now says <code>on port 8080</code> instead of <code>80</code>. Your play beat the role's default without editing the role at all.
+      </li>
+      <li><b>Notice what you <i>didn't</i> have to touch.</b> <code>web_port</code> lives in <code>defaults/</code>, so almost anything outranks it — the play, <code>group_vars</code>, <code>host_vars</code>, or <code>-e</code> on the command line. <code>web_service</code> lives in <code>vars/</code>, and that's deliberate: treat it as a constant of the role, not a knob.</li>
+    </ul>
+    <div class="note warn"><span class="ni">⚠️</span><div>When you write your own roles, put values you <i>want</i> callers to tweak in <code>defaults/</code>. Reserve <code>vars/</code> for things that would break the role if changed — overriding those takes an extra-var and is easy to trip over.</div></div>
+  </section>
+
+  <section id="reuse">
+    <h2><span class="ic">🌌</span>Reuse the role &amp; scaffold your own</h2>
+    <p class="lead">Now that the logic lives in a role, any play can pick it up — just add it to that play's <code>roles:</code> list. You could point a staging play and a production play at the same <code>webserver</code> role with different overrides, or run it alongside a <code>database</code> role.</p>
+
+    <h3>Scaffold a new role</h3>
+    <p>You never have to hand-create these folders. Let <code>ansible-galaxy init</code> generate the full standard layout:</p>
+    <ul class="steps">
+      <li><b>Generate the skeleton.</b>
+        <div class="term"><code><span class="p">$ </span>ansible-galaxy init myrole</code></div>
+      </li>
+      <li><b>List what you got.</b>
+        <div class="term"><code><span class="p">$ </span>ls myrole
+<span class="o">defaults  files  handlers  meta  tasks  templates  vars  README.md</span></code></div>
+        You should see every standard folder, each with a starter <code>main.yaml</code> already inside — the same shape as <code>roles/webserver/</code>. Fill in the ones you need and delete the rest.
+      </li>
+    </ul>
+
+    <h3>Share &amp; consume roles</h3>
+    <p>Once a role is well-formed, you can publish it or pull someone else's instead of writing your own:</p>
+    <ul>
+      <li>Publish to <b>Ansible Galaxy</b> (the public role hub) — that's what your <code>meta/main.yaml</code>'s <code>galaxy_info</code> feeds.</li>
+      <li>Install someone else's with <code>ansible-galaxy install geerlingguy.nginx</code>.</li>
+      <li>Pin your project's roles in a <code>requirements.yml</code>, then run <code>ansible-galaxy install -r requirements.yml</code>.</li>
+    </ul>
+    <div class="note info"><span class="ni">➡️</span><div>You'll go deeper into Galaxy, <code>requirements.yml</code>, and collections in the <b>Galaxy</b> tutorial. The role you just ran is already Galaxy-ready thanks to its <code>meta/main.yaml</code>.</div></div>
+  </section>
+
+  <section id="cheats">
+    <h2><span class="ic">🎓</span>Cheatsheet</h2>
+
+    <h3>Role subdirectories</h3>
+    <table class="tbl">
+      <thead><tr><th>Directory</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>tasks/main.yaml</code></td><td>The tasks the role runs — its entry point.</td></tr>
+        <tr><td><code>handlers/main.yaml</code></td><td>Handlers the tasks can <code>notify</code> (e.g. restart a service).</td></tr>
+        <tr><td><code>templates/</code></td><td>Jinja2 <code>.j2</code> files; <code>template:</code> finds them here by name.</td></tr>
+        <tr><td><code>files/</code></td><td>Static files; <code>copy:</code> finds them here by name.</td></tr>
+        <tr><td><code>defaults/main.yaml</code></td><td>Default variables — lowest precedence, easy to override.</td></tr>
+        <tr><td><code>vars/main.yaml</code></td><td>Role variables — high precedence, for fixed values.</td></tr>
+        <tr><td><code>meta/main.yaml</code></td><td>Metadata &amp; role dependencies (Galaxy info).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Commands you used</h3>
+    <table class="tbl">
+      <thead><tr><th>Command</th><th>What it does for you</th></tr></thead>
+      <tbody>
+        <tr><td><code>ansible-playbook site.yaml</code></td><td>Runs the play, which runs the <code>webserver</code> role.</td></tr>
+        <tr><td><code>ansible-playbook site.yaml --check</code></td><td>Dry run — preview the role's changes without touching hosts.</td></tr>
+        <tr><td><code>ansible-galaxy init myrole</code></td><td>Scaffolds a new role with the standard layout.</td></tr>
+        <tr><td><code>ansible-galaxy install NAME</code></td><td>Downloads someone else's role from Ansible Galaxy.</td></tr>
+        <tr><td><code>roles: [{ role: webserver, vars: {...} }]</code></td><td>Uses a role and overrides its default variables.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="pill-row">
+      <span class="pill">Next → Tutorial 9: Galaxy</span>
+      <span class="pill">Related: Templates</span>
+      <span class="pill">Related: Handlers</span>
+      <span class="pill">Related: Variables &amp; Precedence</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ansible Mastery · Tutorial 8 — Roles · Open <code>guide.html</code> in any browser.
+</footer>
+
+</body>
+</html>

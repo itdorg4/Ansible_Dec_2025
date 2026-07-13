@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial 10 · Tags — Ansible Guide</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6472; --line:#e6e8f0;
+    --brand:#6366f1; --brand2:#8b5cf6; --brand-soft:#eef0ff;
+    --code-bg:#1a1f2e; --code-ink:#e6e9f2; --term-green:#5eead4; --term-blue:#7dd3fc; --term-dim:#8b94a7;
+    --ok:#10b981; --ok-soft:#e7f8f1; --warn:#f59e0b; --warn-soft:#fdf4e3; --info:#3b82f6; --info-soft:#e8f1ff; --danger:#ef4444; --danger-soft:#fdeaea;
+    --radius:16px; --shadow:0 6px 24px rgba(31,36,48,.07),0 2px 6px rgba(31,36,48,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1320; --card:#161b2b; --ink:#e7eaf3; --muted:#9aa3b7; --line:#252c40;
+      --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#1c2136;
+      --code-bg:#0c1020; --code-ink:#e6e9f2;
+      --ok:#34d399; --ok-soft:#12291f; --warn:#fbbf24; --warn-soft:#2a2211; --info:#60a5fa; --info-soft:#12203a; --danger:#f87171; --danger-soft:#2c1414;
+      --shadow:0 8px 30px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  /* Hero */
+  header.hero{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:52px 0 60px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(1200px 300px at 80% -20%,rgba(255,255,255,.18),transparent)}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 14px;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.04em}
+  header.hero h1{margin:16px 0 8px;font-size:2.4rem;line-height:1.15;font-weight:800}
+  header.hero p{margin:0;font-size:1.12rem;opacity:.95;max-width:60ch}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600}
+
+  /* Sticky sub-nav */
+  nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+  nav.toc a{white-space:nowrap;color:var(--muted);font-weight:600;font-size:.9rem;padding:7px 12px;border-radius:9px}
+  nav.toc a:hover{background:var(--brand-soft);color:var(--brand);text-decoration:none}
+
+  main{padding:36px 0 80px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:26px 28px;margin:0 0 22px}
+  section h2{margin:0 0 6px;font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:10px}
+  section h2 .ic{font-size:1.35rem}
+  section h3{margin:26px 0 8px;font-size:1.12rem;font-weight:700}
+  .lead{color:var(--muted);font-size:1.05rem;margin:.2rem 0 1rem}
+  p{margin:.6rem 0}
+  ul,ol{margin:.5rem 0 .5rem;padding-left:1.3rem}
+  li{margin:.3rem 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+    background:var(--brand-soft);color:var(--brand);padding:.12em .45em;border-radius:6px}
+  @media (prefers-color-scheme:dark){code{color:var(--brand2)}}
+
+  /* Code block */
+  .code{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid rgba(255,255,255,.06)}
+  .code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .code .fname{margin-left:8px;color:var(--term-dim);font-family:ui-monospace,monospace;font-size:.8rem}
+  .code .lang{margin-left:auto;color:var(--term-dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto}
+  .code code{background:none;color:var(--code-ink);padding:0;font-size:.86rem;line-height:1.6}
+  .code .c{color:#7c88a1}      /* comment */
+  .code .k{color:#c4b5fd}      /* key */
+  .code .s{color:#86efac}      /* string */
+  .code .v{color:#7dd3fc}      /* var/jinja */
+
+  /* Terminal */
+  .term{background:var(--code-bg);border-radius:12px;padding:14px 16px;margin:12px 0;overflow-x:auto;border:1px solid rgba(255,255,255,.06)}
+  .term code{background:none;color:var(--term-green);padding:0;font-size:.86rem;display:block;white-space:pre;font-family:ui-monospace,monospace}
+  .term .p{color:var(--term-blue);user-select:none}
+  .term .o{color:var(--term-dim)}
+
+  /* Callouts */
+  .note{border-radius:12px;padding:14px 16px 14px 16px;margin:14px 0;border:1px solid transparent;display:flex;gap:12px;font-size:.96rem}
+  .note .ni{font-size:1.15rem;line-height:1.4}
+  .note.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+  .note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+  .note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+  .note.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+  .note b{font-weight:700}
+
+  /* Steps */
+  .steps{counter-reset:s;margin:16px 0;padding:0;list-style:none}
+  .steps>li{position:relative;padding:2px 0 16px 46px;margin:0}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;
+    width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:2px;width:2px;background:var(--line)}
+  .steps b{font-weight:700}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem;overflow:hidden;border-radius:10px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  .tbl thead th{background:var(--brand-soft);color:var(--ink);font-weight:700}
+  .tbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--brand-soft) 40%,transparent)}
+
+  /* File tree */
+  .tree{background:var(--code-bg);border-radius:12px;padding:16px 18px;margin:12px 0;border:1px solid rgba(255,255,255,.06)}
+  .tree code{background:none;color:var(--code-ink);font-size:.85rem;white-space:pre;display:block;font-family:ui-monospace,monospace}
+  .tree .d{color:var(--term-blue)}.tree .cm{color:#7c88a1}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:10px 0}
+  .kv dt{font-family:ui-monospace,monospace;color:var(--brand);font-size:.9rem}
+  .kv dd{margin:0}
+
+  footer{text-align:center;color:var(--muted);padding:30px 20px 50px;font-size:.9rem}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pill{font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+  @media(max-width:640px){header.hero h1{font-size:1.9rem}section{padding:20px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">🏷️ Ansible Tutorial 10</span>
+    <h1>Tags — Run Only What You Need</h1>
+    <p>Label your tasks, then run — or skip — just the parts you want. Selectively execute a subset of a big playbook without ever splitting it into separate files.</p>
+    <div class="hero-meta">
+      <span class="chip">⏱️ ~15 min</span>
+      <span class="chip">🎯 --tags / --skip-tags</span>
+      <span class="chip">⭐ always &amp; never</span>
+      <span class="chip">🔍 --list-tags</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#goal">Goal</a>
+    <a href="#playbook">Playbook</a>
+    <a href="#select">Selecting</a>
+    <a href="#special">Special tags</a>
+    <a href="#inspect">Inspecting</a>
+    <a href="#inherit">Inheritance</a>
+    <a href="#realworld">Use cases</a>
+    <a href="#cheats">Cheatsheet</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="goal">
+    <h2><span class="ic">🎯</span>What you'll build</h2>
+    <p class="lead">In this lab you'll take one nginx playbook and learn to run <i>only the parts you want</i>. A <b>tag</b> is just a label you attach to a task; at run time you tell Ansible which labels to run (<code>--tags</code>) or which to leave out (<code>--skip-tags</code>), and everything else is skipped.</p>
+    <p>By the end you'll be able to:</p>
+    <ul>
+      <li>Run a <b>subset</b> of a playbook — just <code>config</code>, or just <code>deploy</code> — without touching the rest.</li>
+      <li>Run <b>everything except</b> one part — e.g. everything but <code>restart</code> during a maintenance window.</li>
+      <li>Keep one big, complete playbook as your source of truth instead of ten tiny fragmented files.</li>
+    </ul>
+    <div class="note info"><span class="ni">💡</span><div><b>Why you'd tag instead of splitting files:</b> a real deploy playbook installs, configures, ships content, and restarts services. Tags let you re-run <i>only the config step</i> for a quick fix — fast iteration — while the full playbook still runs top-to-bottom whenever you want it to.</div></div>
+  </section>
+
+  <section id="playbook">
+    <h2><span class="ic">📜</span>Read the playbook</h2>
+    <p>Open <code>playbook.yaml</code>. You're looking at five tasks aimed at the <code>web</code> group, each labelled with the job it does. <code>become: true</code> runs them as root.</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">playbook.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Tags demo
+  <span class="k">hosts:</span> web
+  <span class="k">become:</span> <span class="s">true</span>
+
+  <span class="k">tasks:</span>
+    <span class="k">- name:</span> Install nginx
+      <span class="k">apt:</span>
+        <span class="k">name:</span> nginx
+        <span class="k">state:</span> present
+        <span class="k">update_cache:</span> <span class="s">true</span>
+      <span class="k">tags:</span> [<span class="s">install</span>, <span class="s">setup</span>]        <span class="c"># two tags — both select this task</span>
+
+    <span class="k">- name:</span> Deploy config
+      <span class="k">copy:</span>
+        <span class="k">content:</span> <span class="s">"server_tokens off;\n"</span>
+        <span class="k">dest:</span> /etc/nginx/conf.d/hardening.conf
+      <span class="k">tags:</span> [<span class="s">config</span>]
+
+    <span class="k">- name:</span> Deploy content
+      <span class="k">copy:</span>
+        <span class="k">content:</span> <span class="s">"Hello tagged world\n"</span>
+        <span class="k">dest:</span> /var/www/html/index.html
+      <span class="k">tags:</span> [<span class="s">deploy</span>]
+
+    <span class="k">- name:</span> Restart nginx
+      <span class="k">service:</span>
+        <span class="k">name:</span> nginx
+        <span class="k">state:</span> restarted
+      <span class="k">tags:</span> [<span class="s">restart</span>]
+
+    <span class="k">- name:</span> Always runs
+      <span class="k">debug:</span>
+        <span class="k">msg:</span> <span class="s">"This task always runs regardless of tags"</span>
+      <span class="k">tags:</span> [<span class="s">always</span>]        <span class="c"># reserved tag — runs even when others are filtered</span></code></pre>
+    </div>
+    <p>Note what each label buys you:</p>
+    <ul>
+      <li><b><code>install</code> / <code>setup</code></b> — installs nginx. It carries <i>two</i> tags, so either <code>--tags install</code> or <code>--tags setup</code> picks it up.</li>
+      <li><b><code>config</code></b> — drops a hardening snippet (<code>server_tokens off;</code>) into <code>conf.d</code>. You'll re-run this tag alone after tweaking config.</li>
+      <li><b><code>deploy</code></b> — writes the site content (<code>index.html</code>). This is the tag you reach for on a content-only hotfix.</li>
+      <li><b><code>restart</code></b> — bounces the nginx service. You'll skip this tag when you must not interrupt traffic.</li>
+      <li><b><code>always</code></b> — a <i>reserved</i> tag. This debug task runs on <b>every</b> invocation unless you explicitly skip it. Handy for banners, sanity checks, or notifications.</li>
+    </ul>
+
+    <h3>Run it once, untagged</h3>
+    <p>Before you filter anything, run the whole thing so you know what "all five tasks" looks like:</p>
+    <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml</code></div>
+    <div class="note ok"><span class="ni">✅</span><div>All five tasks execute top to bottom — nginx is installed, both files are copied, the service restarts, and the debug banner prints. No task is skipped, because with no flag Ansible runs everything.</div></div>
+  </section>
+
+  <section id="select">
+    <h2><span class="ic">🎚️</span>Select which tasks run</h2>
+    <p>Now start filtering. Add <code>--tags</code> to run only a chosen set, or <code>--skip-tags</code> to run all-but a chosen set. Run each of these in turn and watch which tasks report <code>skipping</code>.</p>
+
+    <ul class="steps">
+      <li>
+        <b>Run just the config step.</b>
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --tags config</code></div>
+        You should see only <i>Deploy config</i> execute — install, content and restart are skipped. The <i>Always runs</i> debug task still prints.
+      </li>
+      <li>
+        <b>Pick the same task by its other name.</b> <i>Install nginx</i> carries both <code>install</code> and <code>setup</code>, so either flag selects it.
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --tags setup</code></div>
+        Only <i>Install nginx</i> runs (plus the <code>always</code> task) — exactly the same result as <code>--tags install</code>.
+      </li>
+      <li>
+        <b>Run several tags at once</b> by comma-separating them (no spaces needed).
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --tags <span class="o">"install,deploy"</span></code></div>
+        Two tasks fire — <i>Install nginx</i> and <i>Deploy content</i>. A task runs if <i>any</i> of its tags matches.
+      </li>
+      <li>
+        <b>Run everything except the restart</b> — this is your maintenance-window move.
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --skip-tags restart</code></div>
+        Install, config, content and the debug banner all run; only <i>Restart nginx</i> is skipped, so live traffic is never interrupted.
+      </li>
+    </ul>
+
+    <div class="note ok"><span class="ni">✅</span><div>Notice the <code>always</code>-tagged task appeared in <b>every</b> run above — even <code>--tags config</code>. That's the whole point of the <code>always</code> tag, which you'll meet next.</div></div>
+  </section>
+
+  <section id="special">
+    <h2><span class="ic">⭐</span>Know the special &amp; reserved tags</h2>
+    <p>A handful of tag names have built-in meaning. You don't invent these — Ansible treats them specially, so learn what each one does to you before you use it.</p>
+    <table class="tbl">
+      <thead><tr><th>Tag</th><th>Behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>always</code></td><td>Runs on <b>every</b> playbook run, no matter which <code>--tags</code> you pass — the one exception is <code>--skip-tags always</code>, which turns it off. The <i>Always runs</i> task in your playbook uses this.</td></tr>
+        <tr><td><code>never</code></td><td>The opposite: a task tagged <code>never</code> is skipped by default and runs <b>only</b> when you explicitly ask for it (e.g. <code>--tags never</code> or one of its other tags). Use it for dangerous or rarely-needed steps.</td></tr>
+        <tr><td><code>tagged</code></td><td>Selector meaning "any task that has at least one tag". <code>--tags tagged</code> runs only tagged tasks.</td></tr>
+        <tr><td><code>untagged</code></td><td>Selector for tasks with <b>no</b> tags at all. <code>--skip-tags untagged</code> skips the un-labelled ones.</td></tr>
+        <tr><td><code>all</code></td><td>The default selector — every task. Running with no flag is the same as <code>--tags all</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Prove it to yourself: silence the always task</h3>
+    <p>You already saw the debug banner survive <code>--tags config</code>. Now suppress it:</p>
+    <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --tags config --skip-tags always</code></div>
+    <div class="note warn"><span class="ni">⚠️</span><div>This run prints <b>no</b> "Always runs" message — only <i>Deploy config</i> executes. <code>always</code> really does mean <i>always</i>: stacking <code>--skip-tags always</code> on top of your selection is the only way to turn it off.</div></div>
+  </section>
+
+  <section id="inspect">
+    <h2><span class="ic">🔍</span>Inspect before you run</h2>
+    <p>Not sure which tags exist, or which tasks a tag will hit? Ask Ansible instead of guessing — the flags below list things without executing anything.</p>
+
+    <h3>List every tag defined in the playbook</h3>
+    <p>Run this and compare the output to the tags you read in the YAML:</p>
+    <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --list-tags
+
+<span class="o">playbook: playbook.yaml
+
+  play #1 (web): Tags demo	TAGS: []
+      TASK TAGS: [always, config, deploy, install, restart, setup]</span></code></div>
+
+    <h3>List tasks (with their tags) in run order</h3>
+    <p>Nothing executes here either — you just get the running order and each task's labels:</p>
+    <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --list-tasks
+
+<span class="o">  play #1 (web): Tags demo	TAGS: []
+    tasks:
+      Install nginx	TAGS: [install, setup]
+      Deploy config	TAGS: [config]
+      Deploy content	TAGS: [deploy]
+      Restart nginx	TAGS: [restart]
+      Always runs	TAGS: [always]</span></code></div>
+
+    <div class="note info"><span class="ni">💡</span><div>Combine the two to preview a selection before you commit to it: <code>ansible-playbook playbook.yaml --list-tasks --tags "config,deploy"</code> shows you exactly which tasks that run would touch — a safe dry check, and your best defence against a typo'd tag name.</div></div>
+  </section>
+
+  <section id="inherit">
+    <h2><span class="ic">🧬</span>Understand tag inheritance</h2>
+    <p>Tags flow <b>downward</b>. A tag you place on a play, a <code>block</code>, or a role is inherited by <i>every</i> task inside it — you never have to repeat it on each task. Keep these four rules in mind as you tag your own playbooks:</p>
+    <ul>
+      <li><b>A task can carry many tags.</b> Your <i>Install nginx</i> task has <code>[install, setup]</code>, which is why either name selected it earlier.</li>
+      <li><b>Tags on a block</b> apply to all tasks in that block, on top of any tags the individual tasks already have.</li>
+      <li><b>Tags on a play or role</b> propagate to everything they contain — a quick way to label a whole phase.</li>
+      <li><b>Selection is a union</b>: a task runs if <i>any</i> of its tags — its own or inherited — matches your <code>--tags</code>.</li>
+    </ul>
+    <p>Here's the block form. Tag the block once, and both tasks inside answer to it:</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">block-level tags (concept)</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- block:</span>
+    <span class="k">- name:</span> Deploy config
+      <span class="k">copy:</span> { content: <span class="s">"..."</span>, dest: /etc/nginx/conf.d/hardening.conf }
+    <span class="k">- name:</span> Deploy content
+      <span class="k">copy:</span> { content: <span class="s">"..."</span>, dest: /var/www/html/index.html }
+  <span class="k">tags:</span> [<span class="s">web</span>]        <span class="c"># both tasks above now also answer to --tags web</span></code></pre>
+    </div>
+    <div class="note ok"><span class="ni">✅</span><div>Because tags are additive, if you tag a block <code>web</code> and one task inside it <code>config</code>, that inner task matches <b>both</b> <code>--tags web</code> and <code>--tags config</code>. Nothing is lost — you only gain another way to select it.</div></div>
+  </section>
+
+  <section id="realworld">
+    <h2><span class="ic">🌍</span>When you'll reach for this</h2>
+    <p>These are the moments on the job where the flags you just practised pay off:</p>
+    <ul>
+      <li><b>Content hotfix</b> — the app HTML changed but nothing else did. Run <code>--tags deploy</code> and ship in seconds: no reinstall, no restart.</li>
+      <li><b>Maintenance window</b> — apply config changes but don't bounce the service while users are live. Run <code>--skip-tags restart</code>, then restart deliberately later.</li>
+      <li><b>Fast dev loops</b> — tag slow one-time steps (package installs, cache warms) as <code>setup</code> and skip them on every rebuild with <code>--skip-tags setup</code>.</li>
+      <li><b>Config-only iteration</b> — tweak the hardening snippet, re-run <code>--tags config</code>, verify, repeat — without waiting for the whole playbook.</li>
+      <li><b>Dangerous steps behind <code>never</code></b> — tag a database wipe or a full re-provision <code>never</code> so it only fires when you explicitly ask for it.</li>
+      <li><b>Guaranteed steps with <code>always</code></b> — banners, audit logging, or notifications you need on every single invocation.</li>
+    </ul>
+  </section>
+
+  <section id="cheats">
+    <h2><span class="ic">🎓</span>Your cheatsheet</h2>
+    <p>Keep this next to you the next time you tag a playbook of your own:</p>
+    <table class="tbl">
+      <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><em>(no flag)</em></td><td>Run every task — equivalent to <code>--tags all</code>.</td></tr>
+        <tr><td><code>--tags NAME</code></td><td>Run only tasks carrying that tag (plus any <code>always</code> tasks).</td></tr>
+        <tr><td><code>--tags "A,B"</code></td><td>Run tasks matching <i>any</i> listed tag (comma-separated, no spaces needed).</td></tr>
+        <tr><td><code>--skip-tags NAME</code></td><td>Run everything <b>except</b> tasks with that tag.</td></tr>
+        <tr><td><code>--skip-tags always</code></td><td>The only way to suppress an <code>always</code>-tagged task.</td></tr>
+        <tr><td><code>--tags never</code></td><td>Opt in to a <code>never</code>-tagged task that's normally skipped.</td></tr>
+        <tr><td><code>--list-tags</code></td><td>Show all tags in the playbook without running anything.</td></tr>
+        <tr><td><code>--list-tasks</code></td><td>Show tasks and their tags in run order.</td></tr>
+      </tbody>
+    </table>
+    <div class="note danger"><span class="ni">🚨</span><div><b>Watch out:</b> if you typo a tag name (<code>--tags confg</code>) it matches nothing and silently runs <i>only</i> the <code>always</code> tasks — no error, no changes, and it can look like a successful run. Confirm your names with <code>--list-tags</code> first. And remember <code>always</code> tasks keep running unless you skip them explicitly.</div></div>
+    <div class="pill-row">
+      <span class="pill">Next → Tutorial 11: Bastion</span>
+      <span class="pill">Related: Roles</span>
+      <span class="pill">Related: Blocks &amp; Handlers</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ansible Mastery · Tutorial 10 — Tags · Open <code>guide.html</code> in any browser.
+</footer>
+
+</body>
+</html>

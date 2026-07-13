@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial 9 · Vault (Encrypting Secrets) — Ansible Guide</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6472; --line:#e6e8f0;
+    --brand:#6366f1; --brand2:#8b5cf6; --brand-soft:#eef0ff;
+    --code-bg:#1a1f2e; --code-ink:#e6e9f2; --term-green:#5eead4; --term-blue:#7dd3fc; --term-dim:#8b94a7;
+    --ok:#10b981; --ok-soft:#e7f8f1; --warn:#f59e0b; --warn-soft:#fdf4e3; --info:#3b82f6; --info-soft:#e8f1ff; --danger:#ef4444; --danger-soft:#fdeaea;
+    --radius:16px; --shadow:0 6px 24px rgba(31,36,48,.07),0 2px 6px rgba(31,36,48,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1320; --card:#161b2b; --ink:#e7eaf3; --muted:#9aa3b7; --line:#252c40;
+      --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#1c2136;
+      --code-bg:#0c1020; --code-ink:#e6e9f2;
+      --ok:#34d399; --ok-soft:#12291f; --warn:#fbbf24; --warn-soft:#2a2211; --info:#60a5fa; --info-soft:#12203a; --danger:#f87171; --danger-soft:#2c1414;
+      --shadow:0 8px 30px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  /* Hero */
+  header.hero{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:52px 0 60px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(1200px 300px at 80% -20%,rgba(255,255,255,.18),transparent)}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 14px;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.04em}
+  header.hero h1{margin:16px 0 8px;font-size:2.4rem;line-height:1.15;font-weight:800}
+  header.hero p{margin:0;font-size:1.12rem;opacity:.95;max-width:60ch}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600}
+
+  /* Sticky sub-nav */
+  nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+  nav.toc a{white-space:nowrap;color:var(--muted);font-weight:600;font-size:.9rem;padding:7px 12px;border-radius:9px}
+  nav.toc a:hover{background:var(--brand-soft);color:var(--brand);text-decoration:none}
+
+  main{padding:36px 0 80px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:26px 28px;margin:0 0 22px}
+  section h2{margin:0 0 6px;font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:10px}
+  section h2 .ic{font-size:1.35rem}
+  section h3{margin:26px 0 8px;font-size:1.12rem;font-weight:700}
+  .lead{color:var(--muted);font-size:1.05rem;margin:.2rem 0 1rem}
+  p{margin:.6rem 0}
+  ul,ol{margin:.5rem 0 .5rem;padding-left:1.3rem}
+  li{margin:.3rem 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+    background:var(--brand-soft);color:var(--brand);padding:.12em .45em;border-radius:6px}
+  @media (prefers-color-scheme:dark){code{color:var(--brand2)}}
+
+  /* Code block */
+  .code{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid rgba(255,255,255,.06)}
+  .code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .code .fname{margin-left:8px;color:var(--term-dim);font-family:ui-monospace,monospace;font-size:.8rem}
+  .code .lang{margin-left:auto;color:var(--term-dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto}
+  .code code{background:none;color:var(--code-ink);padding:0;font-size:.86rem;line-height:1.6}
+  .code .c{color:#7c88a1}      /* comment */
+  .code .k{color:#c4b5fd}      /* key */
+  .code .s{color:#86efac}      /* string */
+  .code .v{color:#7dd3fc}      /* var/jinja */
+
+  /* Terminal */
+  .term{background:var(--code-bg);border-radius:12px;padding:14px 16px;margin:12px 0;overflow-x:auto;border:1px solid rgba(255,255,255,.06)}
+  .term code{background:none;color:var(--term-green);padding:0;font-size:.86rem;display:block;white-space:pre;font-family:ui-monospace,monospace}
+  .term .p{color:var(--term-blue);user-select:none}
+  .term .o{color:var(--term-dim)}
+
+  /* Callouts */
+  .note{border-radius:12px;padding:14px 16px 14px 16px;margin:14px 0;border:1px solid transparent;display:flex;gap:12px;font-size:.96rem}
+  .note .ni{font-size:1.15rem;line-height:1.4}
+  .note.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+  .note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+  .note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+  .note.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+  .note b{font-weight:700}
+
+  /* Steps */
+  .steps{counter-reset:s;margin:16px 0;padding:0;list-style:none}
+  .steps>li{position:relative;padding:2px 0 16px 46px;margin:0}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;
+    width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:2px;width:2px;background:var(--line)}
+  .steps b{font-weight:700}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem;overflow:hidden;border-radius:10px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  .tbl thead th{background:var(--brand-soft);color:var(--ink);font-weight:700}
+  .tbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--brand-soft) 40%,transparent)}
+
+  /* File tree */
+  .tree{background:var(--code-bg);border-radius:12px;padding:16px 18px;margin:12px 0;border:1px solid rgba(255,255,255,.06)}
+  .tree code{background:none;color:var(--code-ink);font-size:.85rem;white-space:pre;display:block;font-family:ui-monospace,monospace}
+  .tree .d{color:var(--term-blue)}.tree .cm{color:#7c88a1}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:10px 0}
+  .kv dt{font-family:ui-monospace,monospace;color:var(--brand);font-size:.9rem}
+  .kv dd{margin:0}
+
+  footer{text-align:center;color:var(--muted);padding:30px 20px 50px;font-size:.9rem}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pill{font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+  @media(max-width:640px){header.hero h1{font-size:1.9rem}section{padding:20px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">🔐 Ansible Tutorial 9</span>
+    <h1>Vault — Encrypting Secrets</h1>
+    <p>Keep passwords, API tokens, and keys out of plaintext. Ansible Vault encrypts them with AES256 so your secrets are safe to commit right alongside your playbooks.</p>
+    <div class="hero-meta">
+      <span class="chip">⏱️ ~20 min</span>
+      <span class="chip">🔒 AES256 encryption</span>
+      <span class="chip">🗝️ ansible-vault CLI</span>
+      <span class="chip">🙈 no_log</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#goal">Goal</a>
+    <a href="#ways">Two ways</a>
+    <a href="#layout">Files</a>
+    <a href="#secrets">Secret files</a>
+    <a href="#playbook">Playbook</a>
+    <a href="#commands">Vault commands</a>
+    <a href="#run">Run it</a>
+    <a href="#best">Best practices</a>
+    <a href="#cheats">Cheatsheet</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="goal">
+    <h2><span class="ic">🎯</span>What you'll build</h2>
+    <p class="lead">In this lab you'll take a playbook that reads <code>db_password: "S3cr3tP@ss"</code> straight out of a plaintext file, encrypt that file with <b>Ansible Vault</b>, and run the playbook again — watching it still work, because Ansible decrypts the secrets for you at runtime.</p>
+    <p>By the end you will have:</p>
+    <ul>
+      <li>Encrypted a whole file with <b>AES256</b> and confirmed it now starts with <code>$ANSIBLE_VAULT;1.1;AES256</code>.</li>
+      <li>Encrypted a single value inline with <code>encrypt_string</code> and pasted the <code>!vault |</code> block into <code>group_vars/web.yaml</code>.</li>
+      <li>Run the playbook three different ways of supplying the vault password, and used <code>no_log: true</code> to keep the secret out of your terminal.</li>
+    </ul>
+    <div class="note danger"><span class="ni">🚨</span><div><b>Before you start:</b> the <code>secrets.yaml</code> in this folder is plaintext on purpose, so you have something to encrypt. Never <code>git push</code> it in that state — secrets in a repo are visible to everyone with read access, cached on CI runners, and permanent in Git history. Deleting the line later does not remove it from earlier commits.</div></div>
+  </section>
+
+  <section id="ways">
+    <h2><span class="ic">🔀</span>Pick your encryption style</h2>
+    <p class="lead">Vault gives you two granularities. Both use the same password and AES256 — you choose based on how much of the file is actually secret. You'll try both in this lab.</p>
+    <table class="tbl">
+      <thead><tr><th>Approach</th><th>Command</th><th>What gets encrypted</th><th>Best when…</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>Whole file</b></td>
+          <td><code>ansible-vault encrypt secrets.yaml</code></td>
+          <td>The <i>entire</i> file becomes one opaque ciphertext blob — you can't read any of it without the password.</td>
+          <td>The file is <b>all secrets</b> (a dedicated <code>secrets.yaml</code>). Simple and clear.</td>
+        </tr>
+        <tr>
+          <td><b>Inline variable</b></td>
+          <td><code>ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'</code></td>
+          <td>Only <i>one value</i> is encrypted into a <code>!vault |</code> block; the rest of the YAML stays plain and diff-able.</td>
+          <td>Most of the file is <b>non-secret</b> (e.g. <code>group_vars/web.yaml</code> with one password among many readable settings).</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note info"><span class="ni">💡</span><div>You get <b>both</b> in this folder: you'll encrypt <code>secrets.yaml</code> as a whole file, and you'll look at <code>group_vars/web.yaml</code> which already carries an inline <code>encrypt_string</code> block — so you can compare them side by side.</div></div>
+  </section>
+
+  <section id="layout">
+    <h2><span class="ic">🗂️</span>Look around the folder</h2>
+    <p class="lead">Open a terminal in <code>Tutorial-9-Vault/</code> and list the files. Here is what you should see and what each one is for.</p>
+    <div class="tree"><code><span class="d">Tutorial-9-Vault/</span>
+├── ansible.cfg              <span class="cm"># inventory + SSH defaults</span>
+├── hosts.yml                <span class="cm"># the web group (node1)</span>
+├── playbook.yaml            <span class="cm"># pulls in secrets, writes /etc/myapp.env</span>
+├── secrets.yaml             <span class="cm"># whole-file approach → ansible-vault encrypt</span>
+├── .gitignore               <span class="cm"># never commit the vault password file</span>
+└── <span class="d">group_vars/</span>
+    └── web.yaml             <span class="cm"># inline approach → !vault | block</span></code></div>
+    <div class="note warn"><span class="ni">⚠️</span><div>Notice there is <b>no <code>.vault_pass</code></b> file — and you should never commit one. It holds the plaintext password and is already listed in <code>.gitignore</code>. You'll supply the password at runtime, or from a file that stays on your machine only.</div></div>
+  </section>
+
+  <section id="secrets">
+    <h2><span class="ic">🔑</span>Read the two secret files</h2>
+
+    <h3>secrets.yaml — the whole-file approach (still plaintext right now)</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">secrets.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">db_user:</span> appuser
+<span class="k">db_password:</span> <span class="s">"S3cr3tP@ss"</span>
+<span class="k">api_token:</span> <span class="s">"abc123-token"</span></code></pre>
+    </div>
+    <div class="note danger"><span class="ni">🚨</span><div><b>This file is plaintext so you have something to encrypt.</b> As-is it must <u>never</u> be committed. You'll fix that in a moment with <code>ansible-vault encrypt secrets.yaml</code>.</div></div>
+    <p>After you encrypt it, open the file again and you should see it is completely opaque — an <code>$ANSIBLE_VAULT;1.1;AES256</code> header followed by hex ciphertext, which is safe to push:</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">secrets.yaml (after encrypt)</span><span class="lang">vault</span></div>
+<pre><code>$ANSIBLE_VAULT;1.1;AES256
+39306462303530...  <span class="c"># hex ciphertext — the whole file</span>
+64336638623565...
+34623161663264...</code></pre>
+    </div>
+
+    <h3>group_vars/web.yaml — the inline encrypt_string approach</h3>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">group_vars/web.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="c"># A single variable can be encrypted inline (rest of file stays readable).</span>
+<span class="c"># Generate the block with:</span>
+<span class="c">#   ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'</span>
+<span class="c"># then paste the output here.</span>
+
+<span class="k">db_user:</span> appuser              <span class="c"># not secret → left readable &amp; diff-able</span>
+
+<span class="k">db_password:</span> <span class="v">!vault |</span>          <span class="c"># only THIS value is encrypted</span>
+  <span class="v">$ANSIBLE_VAULT;1.1;AES256</span>
+  <span class="v">66386439653236336462626566653063336164663966303231363934653561363239383763363862</span>
+  <span class="v">6431623334396135616464333537623166316539343135310a326434343964366633303331366261</span>
+  <span class="v">6465393938653862653236316535653938303939376530383466646230613538323830353961</span></code></pre>
+    </div>
+    <p>Two things to spot as you read it:</p>
+    <ul>
+      <li><b><code>db_user</code> stays plain</b> — a username isn't a secret, so keeping it readable gives you clean <code>git diff</code>s and easy review.</li>
+      <li><b><code>db_password</code> is a <code>!vault |</code> block</b> — the <code>!vault</code> YAML tag tells Ansible "decrypt this value at runtime." The indented hex under the <code>$ANSIBLE_VAULT</code> header is the AES256 ciphertext that <code>encrypt_string</code> produced.</li>
+    </ul>
+    <div class="note ok"><span class="ni">✅</span><div>You don't need <code>vars_files</code> for this one: <code>group_vars/web.yaml</code> is auto-loaded for the <code>web</code> group, so <code>db_user</code> and the decrypted <code>db_password</code> are already available to any play targeting <code>web</code>.</div></div>
+  </section>
+
+  <section id="playbook">
+    <h2><span class="ic">📜</span>Read the playbook</h2>
+    <p class="lead">Open <code>playbook.yaml</code>. It's short — two tasks — but every line is doing something for you.</p>
+    <div class="code">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">playbook.yaml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">- name:</span> Vault demo
+  <span class="k">hosts:</span> web
+  <span class="k">become:</span> <span class="s">true</span>
+
+  <span class="k">vars_files:</span>                    <span class="c"># pull in the (encrypted) secrets file</span>
+    - secrets.yaml
+
+  <span class="k">tasks:</span>
+    <span class="k">- name:</span> Use secret (no_log hides it from output)
+      <span class="k">debug:</span>
+        <span class="k">msg:</span> <span class="s">"Connecting as {{ db_user }}"</span>
+
+    <span class="k">- name:</span> Write app config with secret
+      <span class="k">copy:</span>
+        <span class="k">content:</span> |
+          DB_USER=<span class="v">{{ db_user }}</span>
+          DB_PASSWORD=<span class="v">{{ db_password }}</span>
+          API_TOKEN=<span class="v">{{ api_token }}</span>
+        <span class="k">dest:</span> /etc/myapp.env
+        <span class="k">mode:</span> <span class="s">"0600"</span>
+      <span class="k">no_log:</span> <span class="s">true</span>            <span class="c"># hide the secret content from output/logs</span></code></pre>
+    </div>
+    <ul>
+      <li><b><code>vars_files: secrets.yaml</code></b> — Ansible loads the file and, seeing the <code>$ANSIBLE_VAULT</code> header, <i>decrypts it in memory</i> with the vault password you supply. <code>db_user</code>, <code>db_password</code>, and <code>api_token</code> then behave like ordinary variables, and the plaintext never touches your disk.</li>
+      <li><b>The <code>debug</code> task</b> — this one prints <code>Connecting as appuser</code>, which is fine because <code>db_user</code> is not a secret. Don't copy this pattern for a real password: <code>debug</code> deliberately prints the value to your terminal.</li>
+      <li><b>The <code>copy</code> task with <code>mode: "0600"</code></b> — writes the three secrets into <code>/etc/myapp.env</code>, readable only by root. Vault protected the values on the way in; file permissions protect them once they land.</li>
+      <li><b><code>no_log: true</code></b> — the most important line on the page. Drop it and a failure or a verbose run can dump the rendered <code>content:</code> (passwords and all) onto your screen and into your logs. With it, you'll see <code>the output has been hidden due to the fact that 'no_log: true' was specified</code> instead.</li>
+    </ul>
+    <div class="note warn"><span class="ni">⚠️</span><div><b>Vault is not the same as no_log.</b> Vault protects the file <i>on disk</i>; <code>no_log</code> protects the value <i>in output</i>. A secret you decrypted from Vault will still print in a <code>debug</code> or a failed task unless you also set <code>no_log: true</code>. Use both.</div></div>
+  </section>
+
+  <section id="commands">
+    <h2><span class="ic">🛠️</span>Encrypt your secrets</h2>
+    <p class="lead">Here's the full <code>ansible-vault</code> toolbox. Skim the table, then run the steps underneath.</p>
+    <table class="tbl">
+      <thead><tr><th>Command</th><th>Does</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><code>create</code></td><td>Make a <i>new</i> encrypted file, opening your editor</td><td><code>ansible-vault create secrets.yaml</code></td></tr>
+        <tr><td><code>encrypt</code></td><td>Encrypt an <i>existing</i> plaintext file in place</td><td><code>ansible-vault encrypt secrets.yaml</code></td></tr>
+        <tr><td><code>decrypt</code></td><td>Turn an encrypted file back to plaintext (careful!)</td><td><code>ansible-vault decrypt secrets.yaml</code></td></tr>
+        <tr><td><code>edit</code></td><td>Open, decrypt, edit, re-encrypt — never writes plaintext to disk</td><td><code>ansible-vault edit secrets.yaml</code></td></tr>
+        <tr><td><code>view</code></td><td>Print decrypted contents without editing</td><td><code>ansible-vault view secrets.yaml</code></td></tr>
+        <tr><td><code>rekey</code></td><td>Change the vault password on a file (rotate secrets)</td><td><code>ansible-vault rekey secrets.yaml</code></td></tr>
+        <tr><td><code>encrypt_string</code></td><td>Encrypt a <i>single value</i> into a <code>!vault |</code> block</td><td><code>ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Do this now</h3>
+    <ul class="steps">
+      <li><b>Encrypt the whole secrets file.</b> Run this and enter a password twice when prompted (remember it — you'll need it on every run from here on):
+        <div class="term"><code><span class="p">$ </span>ansible-vault encrypt secrets.yaml
+<span class="o">New Vault password:</span>
+<span class="o">Confirm New Vault password:</span>
+<span class="o">Encryption successful</span></code></div>
+        You should see <b>Encryption successful</b>.</li>
+
+      <li><b>Prove the file is now ciphertext.</b> Open <code>secrets.yaml</code> in your editor (or <code>cat</code> it). The first line should be <code>$ANSIBLE_VAULT;1.1;AES256</code>, followed by nothing but hex — no sign of <code>S3cr3tP@ss</code> anywhere.</li>
+
+      <li><b>Read it back without decrypting to disk.</b> Enter your vault password when asked:
+        <div class="term"><code><span class="p">$ </span>ansible-vault view secrets.yaml
+<span class="o">Vault password:</span>
+<span class="o">db_user: appuser</span>
+<span class="o">db_password: "S3cr3tP@ss"</span></code></div>
+        Your original values print to the screen, but the file on disk stays encrypted.</li>
+
+      <li><b>Change a secret the safe way.</b> This decrypts into a temp editor session and re-encrypts the moment you save — plaintext never lands on disk:
+        <div class="term"><code><span class="p">$ </span>ansible-vault edit secrets.yaml   <span class="o"># decrypts → editor → re-encrypts on save</span></code></div>
+      </li>
+
+      <li><b>Encrypt a single value for an inline block.</b> Run <code>encrypt_string</code> and watch it print a ready-made <code>!vault |</code> block:
+        <div class="term"><code><span class="p">$ </span>ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'
+<span class="o">db_password: !vault |</span>
+<span class="o">          $ANSIBLE_VAULT;1.1;AES256</span>
+<span class="o">          66386439653236336462...</span>
+<span class="o">          6431623334396135616464...</span>
+<span class="o">Encryption successful</span></code></div>
+        Copy that block straight into <code>group_vars/web.yaml</code> in place of the existing <code>db_password:</code> block. That's exactly how the block already in the file was made.</li>
+    </ul>
+    <div class="note ok"><span class="ni">✅</span><div>Checkpoint: <code>secrets.yaml</code> begins with <code>$ANSIBLE_VAULT;1.1;AES256</code>, <code>ansible-vault view</code> still shows you the real values, and <code>group_vars/web.yaml</code> carries a <code>!vault |</code> block. You're ready to run the playbook.</div></div>
+  </section>
+
+  <section id="run">
+    <h2><span class="ic">▶️</span>Run it</h2>
+    <p class="lead">Your secrets are encrypted now, so Ansible needs the vault password to read them back at runtime. You'll hand it over three different ways — try each.</p>
+
+    <ul class="steps">
+      <li><b>Run and type the password.</b> Ansible prompts you, decrypts <code>secrets.yaml</code> in memory, and carries on:
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml --ask-vault-pass
+<span class="o">Vault password:</span></code></div>
+        You should see the debug task print <code>"Connecting as appuser"</code>, and the copy task report <b>changed</b> with its output replaced by <code>the output has been hidden due to the fact that 'no_log: true' was specified</code>. The play recap should end with <code>ok=3 changed=1 failed=0</code> for <code>node1</code>.</li>
+
+      <li><b>Confirm the secret actually landed on the host.</b> The file is <code>0600</code> and root-owned, so you need <code>sudo</code>:
+        <div class="term"><code><span class="p">$ </span>ansible web -b -m command -a "cat /etc/myapp.env"
+<span class="o">DB_USER=appuser</span>
+<span class="o">DB_PASSWORD=S3cr3tP@ss</span>
+<span class="o">API_TOKEN=abc123-token</span></code></div>
+        The values arrived in plaintext where the app needs them — while staying encrypted in your repo.</li>
+
+      <li><b>Put the password in a file instead of typing it.</b> Keep that file on your machine only:
+        <div class="term"><code><span class="p">$ </span>echo 'my-vault-password' > .vault_pass
+<span class="p">$ </span>chmod 600 .vault_pass
+<span class="p">$ </span>ansible-playbook playbook.yaml --vault-password-file .vault_pass</code></div>
+        Same result as step 1, but with no prompt. This time the recap should show <code>changed=0</code>, because <code>/etc/myapp.env</code> already has the right content — <code>copy</code> is idempotent.</li>
+
+      <li><b>Stop passing the flag every time.</b> Add one line to <code>ansible.cfg</code>:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">ansible.cfg</span><span class="lang">ini</span></div>
+<pre><code><span class="k">[defaults]</span>
+<span class="k">inventory</span> = hosts.yml
+<span class="k">vault_password_file</span> = .vault_pass   <span class="c"># auto-used on every run</span></code></pre>
+        </div>
+        Now run the bare command — the password is picked up for you, with no flag and no prompt:
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml      <span class="o"># password picked up automatically</span></code></div>
+      </li>
+    </ul>
+
+    <div class="note ok"><span class="ni">🛡️</span><div>Leaving <code>.vault_pass</code> in the working directory is safe here because <code>.gitignore</code> already ignores <code>.vault_pass</code> and <code>.vault_pass_*</code>. Convenient for you, invisible to Git.</div></div>
+    <div class="note info"><span class="ni">📄</span><div><b>.gitignore</b><br>
+      <code># NEVER commit vault passwords</code><br>
+      <code>.vault_pass</code><br>
+      <code>.vault_pass_*</code></div></div>
+  </section>
+
+  <section id="best">
+    <h2><span class="ic">✅</span>Habits to keep</h2>
+    <p class="lead">Carry these four rules into every project you use Vault on.</p>
+    <div class="note danger"><span class="ni">🚫</span><div><b>Never commit the vault password.</b> The whole scheme collapses if your <code>.vault_pass</code> lands in Git — anyone with the repo can then decrypt every secret you have. Keep it in <code>.gitignore</code>, a password manager, or your CI's secret store.</div></div>
+    <div class="note ok"><span class="ni">🙈</span><div><b>Pair Vault with <code>no_log: true</code></b> on any task that renders a secret, exactly as the copy task does here. Encrypting at rest buys you nothing if the value is echoed to your console on the next run.</div></div>
+    <div class="note info"><span class="ni">🧩</span><div><b>Reach for <code>encrypt_string</code> when most of a file is non-secret.</b> A single <code>!vault |</code> block keeps usernames, ports, and paths readable and diff-able — your reviewers see what changed, and only the sensitive value stays opaque.</div></div>
+    <div class="note warn"><span class="ni">🔁</span><div><b>Rotate with <code>rekey</code>.</b> When a teammate leaves or a password leaks, run <code>ansible-vault rekey</code> to re-encrypt every vaulted file under a new password. Rotate the secrets themselves too, not just the vault key.</div></div>
+    <ul>
+      <li>Keep your secrets in a dedicated <code>secrets.yaml</code> or under <code>group_vars/*/vault.yaml</code> so they're easy to find and audit.</li>
+      <li>Stick to <code>ansible-vault view</code> and <code>edit</code>. Avoid <code>decrypt</code> — it leaves plaintext lying on your disk.</li>
+      <li>Give the written file tight permissions: <code>mode: "0600"</code> on the destination, as your playbook does.</li>
+    </ul>
+  </section>
+
+  <section id="cheats">
+    <h2><span class="ic">🎓</span>Your cheatsheet</h2>
+    <table class="tbl">
+      <thead><tr><th>Task</th><th>Command / directive</th></tr></thead>
+      <tbody>
+        <tr><td>Encrypt an existing file</td><td><code>ansible-vault encrypt secrets.yaml</code></td></tr>
+        <tr><td>Create a new encrypted file</td><td><code>ansible-vault create secrets.yaml</code></td></tr>
+        <tr><td>Edit / view without plaintext on disk</td><td><code>ansible-vault edit</code> · <code>ansible-vault view</code></td></tr>
+        <tr><td>Encrypt one value inline</td><td><code>ansible-vault encrypt_string 'val' --name 'key'</code></td></tr>
+        <tr><td>Rotate the vault password</td><td><code>ansible-vault rekey secrets.yaml</code></td></tr>
+        <tr><td>Run &amp; prompt for password</td><td><code>ansible-playbook playbook.yaml --ask-vault-pass</code></td></tr>
+        <tr><td>Run &amp; read password from file</td><td><code>--vault-password-file .vault_pass</code></td></tr>
+        <tr><td>Hide a secret from output</td><td><code>no_log: true</code> on the task</td></tr>
+        <tr><td>Keep the password out of Git</td><td><code>.gitignore</code> → <code>.vault_pass</code></td></tr>
+      </tbody>
+    </table>
+    <div class="pill-row">
+      <span class="pill">Next → Tutorial 10: Tags</span>
+      <span class="pill">Related: Variables &amp; group_vars</span>
+      <span class="pill">Related: no_log</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ansible Mastery · Tutorial 9 — Vault (Encrypting Secrets) · Open <code>guide.html</code> in any browser.
+</footer>
+
+</body>
+</html>

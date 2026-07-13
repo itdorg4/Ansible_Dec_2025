@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial 11 · Bastion / Jump Host — Ansible Guide</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6472; --line:#e6e8f0;
+    --brand:#6366f1; --brand2:#8b5cf6; --brand-soft:#eef0ff;
+    --code-bg:#1a1f2e; --code-ink:#e6e9f2; --term-green:#5eead4; --term-blue:#7dd3fc; --term-dim:#8b94a7;
+    --ok:#10b981; --ok-soft:#e7f8f1; --warn:#f59e0b; --warn-soft:#fdf4e3; --info:#3b82f6; --info-soft:#e8f1ff; --danger:#ef4444; --danger-soft:#fdeaea;
+    --radius:16px; --shadow:0 6px 24px rgba(31,36,48,.07),0 2px 6px rgba(31,36,48,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1320; --card:#161b2b; --ink:#e7eaf3; --muted:#9aa3b7; --line:#252c40;
+      --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#1c2136;
+      --code-bg:#0c1020; --code-ink:#e6e9f2;
+      --ok:#34d399; --ok-soft:#12291f; --warn:#fbbf24; --warn-soft:#2a2211; --info:#60a5fa; --info-soft:#12203a; --danger:#f87171; --danger-soft:#2c1414;
+      --shadow:0 8px 30px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  /* Hero */
+  header.hero{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:52px 0 60px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(1200px 300px at 80% -20%,rgba(255,255,255,.18),transparent)}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 14px;border-radius:999px;font-size:.82rem;font-weight:600;letter-spacing:.04em}
+  header.hero h1{margin:16px 0 8px;font-size:2.4rem;line-height:1.15;font-weight:800}
+  header.hero p{margin:0;font-size:1.12rem;opacity:.95;max-width:60ch}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600}
+
+  /* Sticky sub-nav */
+  nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+  nav.toc a{white-space:nowrap;color:var(--muted);font-weight:600;font-size:.9rem;padding:7px 12px;border-radius:9px}
+  nav.toc a:hover{background:var(--brand-soft);color:var(--brand);text-decoration:none}
+
+  main{padding:36px 0 80px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:26px 28px;margin:0 0 22px}
+  section h2{margin:0 0 6px;font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:10px}
+  section h2 .ic{font-size:1.35rem}
+  section h3{margin:26px 0 8px;font-size:1.12rem;font-weight:700}
+  .lead{color:var(--muted);font-size:1.05rem;margin:.2rem 0 1rem}
+  p{margin:.6rem 0}
+  ul,ol{margin:.5rem 0 .5rem;padding-left:1.3rem}
+  li{margin:.3rem 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+    background:var(--brand-soft);color:var(--brand);padding:.12em .45em;border-radius:6px}
+  @media (prefers-color-scheme:dark){code{color:var(--brand2)}}
+
+  /* Code block */
+  .code{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid rgba(255,255,255,.06)}
+  .code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .code .fname{margin-left:8px;color:var(--term-dim);font-family:ui-monospace,monospace;font-size:.8rem}
+  .code .lang{margin-left:auto;color:var(--term-dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto}
+  .code code{background:none;color:var(--code-ink);padding:0;font-size:.86rem;line-height:1.6}
+  .code .c{color:#7c88a1}      /* comment */
+  .code .k{color:#c4b5fd}      /* key */
+  .code .s{color:#86efac}      /* string */
+  .code .v{color:#7dd3fc}      /* var/jinja */
+
+  /* Terminal */
+  .term{background:var(--code-bg);border-radius:12px;padding:14px 16px;margin:12px 0;overflow-x:auto;border:1px solid rgba(255,255,255,.06)}
+  .term code{background:none;color:var(--term-green);padding:0;font-size:.86rem;display:block;white-space:pre;font-family:ui-monospace,monospace}
+  .term .p{color:var(--term-blue);user-select:none}
+  .term .o{color:var(--term-dim)}
+
+  /* Callouts */
+  .note{border-radius:12px;padding:14px 16px 14px 16px;margin:14px 0;border:1px solid transparent;display:flex;gap:12px;font-size:.96rem}
+  .note .ni{font-size:1.15rem;line-height:1.4}
+  .note.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+  .note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+  .note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+  .note.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+  .note b{font-weight:700}
+
+  /* Steps */
+  .steps{counter-reset:s;margin:16px 0;padding:0;list-style:none}
+  .steps>li{position:relative;padding:2px 0 16px 46px;margin:0}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;
+    width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:2px;width:2px;background:var(--line)}
+  .steps b{font-weight:700}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem;overflow:hidden;border-radius:10px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  .tbl thead th{background:var(--brand-soft);color:var(--ink);font-weight:700}
+  .tbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--brand-soft) 40%,transparent)}
+
+  /* File tree */
+  .tree{background:var(--code-bg);border-radius:12px;padding:16px 18px;margin:12px 0;border:1px solid rgba(255,255,255,.06)}
+  .tree code{background:none;color:var(--code-ink);font-size:.85rem;white-space:pre;display:block;font-family:ui-monospace,monospace}
+  .tree .d{color:var(--term-blue)}.tree .cm{color:#7c88a1}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:10px 0}
+  .kv dt{font-family:ui-monospace,monospace;color:var(--brand);font-size:.9rem}
+  .kv dd{margin:0}
+
+  footer{text-align:center;color:var(--muted);padding:30px 20px 50px;font-size:.9rem}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pill{font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+  @media(max-width:640px){header.hero h1{font-size:1.9rem}section{padding:20px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">🛡️ Ansible Tutorial 11</span>
+    <h1>Bastion / Jump Host</h1>
+    <p>You'll reach private hosts through a public jump host — see why the obvious <code>-J</code> flag mysteriously fails, then fix it four different ways.</p>
+    <div class="hero-meta">
+      <span class="chip">⏱️ ~25 min</span>
+      <span class="chip">🔑 the two-hop key trap</span>
+      <span class="chip">🧭 ProxyCommand · ProxyJump · agent · SSM</span>
+      <span class="chip">☁️ AWS VPC lab</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#goal">Goal</a>
+    <a href="#problem">The key trap</a>
+    <a href="#where">Where the key comes from</a>
+    <a href="#opt1">Option 1 · ProxyCommand</a>
+    <a href="#opt2">Option 2 · ProxyJump</a>
+    <a href="#opt3">Option 3 · ssh-add</a>
+    <a href="#opt4">Option 4 · SSM</a>
+    <a href="#compare">Compare</a>
+    <a href="#which">Which to use</a>
+    <a href="#lab">Lab &amp; rebuild</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="goal">
+    <h2><span class="ic">🎯</span>What you'll build</h2>
+    <p class="lead">You'll drive Ansible onto two private hosts that have <i>no</i> public IP, by hopping through a <b>bastion</b> (jump host) — the one machine that does have one. Every connection you make has to go <b>through</b> the bastion first.</p>
+    <p>By the end of this lab you will have:</p>
+    <ul>
+      <li>Watched <code>ssh -J</code> / <code>ProxyJump</code> — the "obvious" way to jump — <b>fail with a confusing error</b>, and understood exactly why.</li>
+      <li>Fixed it four different ways, each of which does the same one thing: give the <b>bastion hop</b> its own key.</li>
+      <li>Run the same playbook through <b>ProxyCommand</b> (what this tutorial ships), <b>ProxyJump + ssh config</b>, <b>ssh-add / agent</b>, and <b>SSM</b> (no SSH at all).</li>
+    </ul>
+    <div class="note info"><span class="ni">💡</span><div>Notice as you go: the <code>playbook.yaml</code> you run is <b>identical</b> in all four options. Only the <i>connection method</i> changes — never the automation. Everything here is about <i>getting Ansible onto the host</i>, not what it does once there.</div></div>
+  </section>
+
+  <section id="problem">
+    <h2><span class="ic">🪤</span>See the trap for yourself: <code>-J</code> can't hand the bastion a key</h2>
+    <p class="lead">Before you fix anything, reproduce the failure. The obvious way to jump through a bastion is <code>ProxyJump</code> (the <code>-J</code> flag). It looks right, it runs, and it <b>fails</b>.</p>
+
+    <ul class="steps">
+      <li><b>Put the tempting line in your inventory.</b> This is the one nearly everyone writes first:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">the tempting (broken) inventory line</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">ansible_ssh_common_args:</span> <span class="s">'-o StrictHostKeyChecking=no -J ubuntu@&lt;bastion-ip&gt;'</span></code></pre>
+        </div>
+      </li>
+      <li><b>Run the playbook.</b> You should <i>not</i> see <code>ping: pong</code> — every private host comes back <b>UNREACHABLE</b>, with this underneath:
+        <div class="term"><code><span class="o"># what UNREACHABLE actually looks like</span>
+ubuntu@&lt;bastion&gt;: Permission denied (publickey)
+Connection closed by UNKNOWN port 65535        <span class="o">&lt;- Ansible: UNREACHABLE</span></code></div>
+      </li>
+      <li><b>Work out why.</b> A bastion jump is really <b>two</b> SSH connections, not one:
+        <div class="tree"><code><span class="d">your laptop</span>  ──(hop 1)──▶  <span class="d">bastion</span>  ──(hop 2)──▶  <span class="d">private host</span>
+   control node        public IP           10.0.1.11 (no public IP)
+
+  -i / ansible_ssh_private_key_file  ─────────────▶  applied to HOP 2 ONLY
+  hop 1 (the bastion) is offered <span class="cm">NO key</span>  ✗</code></div>
+        <p>The key you hand Ansible (<code>-i</code> / <code>ansible_ssh_private_key_file</code>) is applied to <b>hop 2 only</b> — the final host. OpenSSH does <b>not</b> pass it to hop 1. So the bastion is offered no key and rejects the auth before you ever reach the private host.</p>
+      </li>
+    </ul>
+
+    <div class="note danger"><span class="ni">🚫</span><div>Don't waste time swapping in <code>-o ProxyJump=...</code> — it's the <b>exact same feature</b> as <code>-J</code> (one is shorthand for the other), so it fails identically. Adding more <code>-i</code> flags won't help either: OpenSSH structurally refuses to forward the final-hop key to the jump hop.</div></div>
+
+    <div class="note ok"><span class="ni">🔑</span><div><b>Hold on to this one sentence:</b> the bastion can only get a key from one of three places — an <b>ssh agent</b>, an <b>IdentityFile in an ssh config</b>, or a <b>ProxyCommand that carries <code>-i</code> itself</b>. Each of Options 1–3 below is you supplying one of those. (Option 4 sidesteps SSH entirely.)</div></div>
+  </section>
+
+  <section id="where">
+    <h2><span class="ic">🗝️</span>Where can the bastion's key come from?</h2>
+    <p class="lead">As you work through the four options, keep asking one question: <i>"who hands hop 1 its key?"</i> Frame them that way and they stop being a grab-bag of flags.</p>
+    <table class="tbl">
+      <thead><tr><th>Approach</th><th>Bastion's key comes from</th><th>Lives in</th></tr></thead>
+      <tbody>
+        <tr><td><b>Option 1</b> · ProxyCommand</td><td>an explicit <code>-i</code> inside the <code>ProxyCommand</code> string</td><td>the inventory (<code>hosts.yml</code>)</td></tr>
+        <tr><td><b>Option 2</b> · ProxyJump + ssh config</td><td><code>IdentityFile</code> in an ssh config</td><td>a separate <code>ssh.config</code> file</td></tr>
+        <tr><td><b>Option 3</b> · ssh-add / agent</td><td>the ssh agent (unlocked key held in memory)</td><td>RAM — gone on logout / reboot</td></tr>
+        <tr><td><b>Option 4</b> · SSM</td><td colspan="2"><i>no key, no bastion, no SSH at all</i> — the trap doesn't exist</td></tr>
+      </tbody>
+    </table>
+    <div class="note info"><span class="ni">📁</span><div>Each option lives in its own folder — <code>Option-1-ProxyCommand/</code>, <code>Option-2-ProxyJump-SSHConfig/</code>, <code>Option-3-SSHAgent/</code>, <code>Option-4-SSM/</code> — with its own <code>ansible.cfg</code>, <code>hosts.yml</code>, and <code>README.md</code>. To try one, <code>cd</code> into its folder and run <code>ansible-playbook playbook.yaml</code>.</div></div>
+  </section>
+
+  <section id="opt1">
+    <h2><span class="ic">✅</span>Option 1 — ProxyCommand in the inventory</h2>
+    <div class="pill-row"><span class="pill">✅ What this tutorial ships</span><span class="pill">Self-contained</span><span class="pill">Survives reboot</span></div>
+    <p class="lead">Swap <code>ProxyJump</code> for <code>ProxyCommand</code>, which lets you spell out the bastion's key explicitly with its <i>own</i> <code>-i</code>. Do this and both hops get a key. Work through the steps below.</p>
+
+    <ul class="steps">
+      <li><b>Write the inventory.</b> Put the bastion's IP, the user, and the key in vars, then build the <code>ProxyCommand</code> from them:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">hosts.yml</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">all:</span>
+  <span class="k">vars:</span>
+    <span class="k">ansible_user:</span> ubuntu
+    <span class="k">ansible_ssh_private_key_file:</span> ~/Downloads/june2026.pem
+    <span class="k">bastion_ip:</span> <span class="s">13.202.80.200</span>
+    <span class="k">ansible_ssh_common_args:</span> <span class="s">&gt;-</span>
+      -o StrictHostKeyChecking=no
+      -o ProxyCommand=<span class="s">"ssh -i <span class="v">{{ ansible_ssh_private_key_file }}</span> -W %h:%p</span>
+      <span class="s">-o StrictHostKeyChecking=no <span class="v">{{ ansible_user }}</span>@<span class="v">{{ bastion_ip }}</span>"</span>
+  <span class="k">hosts:</span>
+    <span class="k">private1:</span> { ansible_host: <span class="s">10.0.1.11</span> }
+    <span class="k">private2:</span> { ansible_host: <span class="s">10.0.1.12</span> }</code></pre>
+        </div>
+      </li>
+      <li><b>Read the ProxyCommand string, piece by piece</b> — you need to be able to explain it, not just paste it:
+        <ul>
+          <li><code>ssh -i &lt;KEY&gt; ... ubuntu@&lt;bastion&gt;</code> opens hop 1 to the bastion <b>with the key</b>. This is the <code>-i</code> that <code>ProxyJump</code> never had.</li>
+          <li><code>-W %h:%p</code> tells that bastion connection to forward its stdin/stdout to the target host/port (<code>%h</code>/<code>%p</code> = the private host Ansible is connecting to). This is <i>exactly</i> what <code>-J</code> does internally — the difference is you control it and can attach the key.</li>
+          <li>Ansible then runs hop 2 over that pipe using <code>ansible_ssh_private_key_file</code>. <b>Both hops get the key</b>, so it works.</li>
+        </ul>
+      </li>
+      <li><b>Add the matching <code>ansible.cfg</code></b> so the two-hop handshake isn't repeated for every task:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">ansible.cfg</span><span class="lang">ini</span></div>
+<pre><code><span class="k">[defaults]</span>
+<span class="k">inventory</span> = hosts.yml
+<span class="k">host_key_checking</span> = False
+
+<span class="k">[ssh_connection]</span>
+<span class="c"># Persist SSH connections so the bastion hop is made only once</span>
+<span class="k">ssh_args</span> = -o ControlMaster=auto -o ControlPersist=60s
+<span class="k">pipelining</span> = True</code></pre>
+        </div>
+        <p><b>ControlPersist</b> holds the bastion connection open for 60s and reuses it, so Ansible makes the (slow) two-hop handshake once rather than once per task. <code>pipelining</code> cuts the number of SSH round-trips per task.</p>
+      </li>
+      <li><b>Prove the jump works before running the play.</b> Ping the private hosts through the bastion:
+        <div class="term"><code><span class="p">$ </span>ansible all -m ping
+
+private1 | SUCCESS =&gt; {
+    <span class="o">"ping": "pong"</span>
+}
+private2 | SUCCESS =&gt; {
+    <span class="o">"ping": "pong"</span>
+}</code></div>
+        <p>You should see <b><code>SUCCESS =&gt; ping: pong</code></b> for both private hosts. If you still get <code>UNREACHABLE</code> / <code>Permission denied (publickey)</code>, the bastion hop is still keyless — re-check the <code>-i</code> inside the <code>ProxyCommand</code>.</p>
+      </li>
+      <li><b>Run the playbook now.</b> Both private hosts should report <code>ok</code>:
+        <div class="term"><code><span class="p">$ </span>cd Tutorial-11-Bastion
+<span class="p">$ </span>ansible-playbook playbook.yaml
+
+PLAY [Configure private hosts through the bastion] ***********
+TASK [Confirm we reached a private host] ********************
+ok: [private1] =&gt; {"msg": "Reached private1 (10.0.1.11) via bastion"}
+ok: [private2] =&gt; {"msg": "Reached private2 (10.0.1.12) via bastion"}</code></div>
+      </li>
+    </ul>
+
+    <div class="note ok"><span class="ni">✅</span><div>You templated everything from three vars, so the IP, user, and key live in <b>one place</b>. After a lab rebuild you'll change <b>only</b> <code>bastion_ip</code>.</div></div>
+
+    <table class="tbl">
+      <thead><tr><th>Pros</th><th>Cons</th></tr></thead>
+      <tbody>
+        <tr><td>Fully self-contained in this folder — no global files. Durable across reboots.</td><td>The <code>ProxyCommand</code> line is a bit dense; Ansible-only (plain <code>ssh</code> to a private host still needs the flags spelled out).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="opt2">
+    <h2><span class="ic">📝</span>Option 2 — ProxyJump + an ssh config file</h2>
+    <div class="pill-row"><span class="pill">Real ssh config</span><span class="pill">Readable</span><span class="pill">Survives reboot</span></div>
+    <p class="lead">Now make <code>ProxyJump</code> actually work. It can — as soon as an ssh config hands the bastion the key it was missing, via <code>IdentityFile</code>. It's the same missing piece as Option 1's inline <code>-i</code>, just kept in a file.</p>
+
+    <ul class="steps">
+      <li><b>Create <code>ssh.config</code> in the option folder.</b> The first block gives the bastion a key; the second jumps the private IPs through it:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">ssh.config</span><span class="lang">ssh</span></div>
+<pre><code><span class="k">Host</span> bastion-june2026
+    <span class="k">HostName</span> 13.202.80.200
+    <span class="k">User</span> ubuntu
+    <span class="k">IdentityFile</span> ~/Downloads/june2026.pem      <span class="c"># &lt;- the key ProxyJump lacked</span>
+    <span class="k">StrictHostKeyChecking</span> no
+
+<span class="c"># Match the two EXACT private IPs (not 10.0.1.*) so this can't hijack other labs.</span>
+<span class="k">Host</span> 10.0.1.11 10.0.1.12
+    <span class="k">User</span> ubuntu
+    <span class="k">IdentityFile</span> ~/Downloads/june2026.pem
+    <span class="k">ProxyJump</span> bastion-june2026
+    <span class="k">StrictHostKeyChecking</span> no</code></pre>
+        </div>
+      </li>
+      <li><b>Point Ansible at that file</b> instead of your global config, using <code>-F</code> in <code>ansible.cfg</code>:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">ansible.cfg</span><span class="lang">ini</span></div>
+<pre><code><span class="k">[ssh_connection]</span>
+<span class="c"># -F ssh.config = use THIS folder's ssh config, not global ~/.ssh/config.</span>
+<span class="c"># Run ansible-playbook from inside this folder so the relative path resolves.</span>
+<span class="k">ssh_args</span> = -F ssh.config -o ControlMaster=auto -o ControlPersist=60s
+<span class="k">pipelining</span> = True</code></pre>
+        </div>
+      </li>
+      <li><b>Test the ssh config on its own first</b>, straight from your shell — no Ansible involved. You should land on the private host's shell prompt:
+        <div class="term"><code><span class="p">$ </span>ssh -F ssh.config 10.0.1.11
+<span class="o">ubuntu@private1:~$</span></code></div>
+      </li>
+      <li><b>Now run it through Ansible</b> from inside this folder, so the relative <code>ssh.config</code> path resolves:
+        <div class="term"><code><span class="p">$ </span>ansible all -m ping
+<span class="p">$ </span>ansible-playbook playbook.yaml</code></div>
+        <p>Expect the same result as Option 1 — <code>SUCCESS =&gt; ping: pong</code> for <code>private1</code> and <code>private2</code>, then an <code>ok</code> from each host in the play.</p>
+      </li>
+    </ul>
+
+    <h3>Global vs local — two ways to keep this config</h3>
+    <ul>
+      <li><b>Global</b> (<code>~/.ssh/config</code>): the inventory shrinks to just the host IPs, and plain <code>ssh 10.0.1.11</code> works too. Downside: it touches your global config, and a broad pattern like <code>Host 10.0.1.*</code> can hijack other labs on the same private range — <b>match exact IPs</b> to avoid that.</li>
+      <li><b>Local</b> (<code>ssh.config</code> in this folder): add <code>ssh_args = -F ssh.config</code> so Ansible uses this file. Keeps it in the repo, but only works when you run from this folder. You <i>can't</i> paste ssh <code>Host</code> blocks into <code>ansible.cfg</code> (that file is INI, not ssh syntax) — hence the separate <code>-F</code> file.</li>
+    </ul>
+
+    <table class="tbl">
+      <thead><tr><th>Pros</th><th>Cons</th></tr></thead>
+      <tbody>
+        <tr><td>Clean inventory; <code>ProxyJump</code> is more readable than <code>ProxyCommand</code>; the global variant makes plain <code>ssh</code> work.</td><td>The SSH details live in a <i>second</i> file, not the inventory.</td></tr>
+      </tbody>
+    </table>
+    <div class="note warn"><span class="ni">🔁</span><div>After a lab rebuild, you update <b>one line</b> here: <code>HostName</code> under <code>Host bastion-june2026</code>.</div></div>
+  </section>
+
+  <section id="opt3">
+    <h2><span class="ic">🧠</span>Option 3 — ssh-add (load the key into the agent)</h2>
+    <div class="pill-row"><span class="pill">Shortest commands</span><span class="pill">Throwaway session</span><span class="pill">⚠️ Not durable</span></div>
+    <p class="lead">The ssh <b>agent</b> is a background process that holds your unlocked keys and offers them to <b>every</b> hop of a connection — including the bastion. Load the key once and plain <code>-J</code> starts working, with no <code>-i</code> anywhere. Try it.</p>
+
+    <ul class="steps">
+      <li><b>Load the key into the agent</b>, then jump with plain <code>-J</code>. The exact command that failed in the trap section now drops you on the private host:
+        <div class="term"><code><span class="p">$ </span>ssh-add ~/Downloads/june2026.pem     <span class="o"># load the key into the agent (once)</span>
+<span class="p">$ </span>ssh -J ubuntu@13.202.80.200 ubuntu@10.0.1.11    <span class="o"># -J now works</span></code></div>
+      </li>
+      <li><b>Confirm the agent is holding the key.</b> You should see the key's fingerprint listed — if the output is <code>The agent has no identities.</code>, the <code>ssh-add</code> didn't take:
+        <div class="term"><code><span class="p">$ </span>ssh-add -l     <span class="o"># list keys the agent currently holds</span></code></div>
+      </li>
+      <li><b>Strip the inventory down to just <code>-J</code></b> — no key file at all, because the agent supplies it:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">hosts.yml (Option 3)</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">all:</span>
+  <span class="k">vars:</span>
+    <span class="k">ansible_user:</span> ubuntu
+    <span class="k">ansible_ssh_common_args:</span> <span class="s">'-o StrictHostKeyChecking=no -J ubuntu@13.202.80.200'</span>
+  <span class="k">hosts:</span>
+    <span class="k">private1:</span> { ansible_host: <span class="s">10.0.1.11</span> }
+    <span class="k">private2:</span> { ansible_host: <span class="s">10.0.1.12</span> }</code></pre>
+        </div>
+        <p>Run <code>ansible all -m ping</code> and you should get <code>SUCCESS =&gt; ping: pong</code> from both private hosts — off the exact inventory line that was broken at the start.</p>
+      </li>
+      <li><b>Break it on purpose</b> so you feel why this option isn't durable. Clear the agent and ping again:
+        <div class="term"><code><span class="p">$ </span>ssh-add -D     <span class="o"># clear all keys from the agent</span>
+<span class="p">$ </span>ansible all -m ping
+<span class="o">private1 | UNREACHABLE! ... Permission denied (publickey)</span></code></div>
+        <p>You're back to the original error. Re-run <code>ssh-add ~/Downloads/june2026.pem</code> to recover.</p>
+      </li>
+    </ul>
+
+    <div class="note info"><span class="ni">🔑</span><div><b>Why it works:</b> the agent supplies the key that <code>-J</code> couldn't — the same missing piece as Option 2's <code>IdentityFile</code>, just held in memory instead of a file.</div></div>
+
+    <div class="note danger"><span class="ni">⚠️</span><div><b>Not durable.</b> The agent is cleared on logout / reboot / <code>ssh-add -D</code>, and starts empty in a fresh shell. Forget to re-run <code>ssh-add</code> and every jump fails again with <code>Permission denied (publickey)</code> — the <i>same confusing error you started with</i>. That's why this tutorial does <b>not</b> rely on it: a checked-in config (Option 1 or 2) survives a reboot; an agent does not.</div></div>
+  </section>
+
+  <section id="opt4">
+    <h2><span class="ic">☁️</span>Option 4 — SSM (no SSH, no bastion, no port 22)</h2>
+    <div class="pill-row"><span class="pill">Fundamentally different</span><span class="pill">Nothing inbound</span><span class="pill">Instance-ID addressed</span></div>
+    <p class="lead">The first three options were all <b>SSH through a bastion</b>. This one is different in kind: you <b>drop SSH entirely</b>. Ansible talks to the <b>AWS SSM API</b>, and the instance's SSM agent dials <b>outbound to AWS on 443</b> — your commands flow back down that tunnel. No bastion, no inbound port 22, no key trap.</p>
+
+    <ul class="steps">
+      <li><b>Get the target enrolled in SSM.</b> On your <b>control node</b> you need <code>session-manager-plugin</code>, <code>boto3</code>, the <code>community.aws</code> + <code>amazon.aws</code> collections, and AWS credentials with SSM + S3 access. On the <b>target</b> you need the SSM agent (preinstalled on recent Ubuntu/Amazon Linux) <b>and</b> an IAM instance profile with <code>AmazonSSMManagedInstanceCore</code> + S3 access to the transfer bucket. You also need an <b>S3 bucket</b> — the <code>aws_ssm</code> plugin shuttles module files through it.</li>
+      <li><b>Run the setup script</b>, then check that both instances registered. Each should come back with <code>PingStatus: Online</code>:
+        <div class="term"><code><span class="o"># one-shot: build the lab + create IAM role/profile/bucket + wait for agents</span>
+<span class="p">$ </span>python3 provision_and_enable_ssm.py
+
+<span class="o"># or AWS setup only, then check the agents registered</span>
+<span class="p">$ </span>bash setup_ssm.sh
+<span class="p">$ </span>aws ssm describe-instance-information --region ap-south-1 \
+    --query 'InstanceInformationList[].{Id:InstanceId,Ping:PingStatus}' --output table</code></div>
+      </li>
+      <li><b>Address the hosts by instance ID, not IP.</b> Note there is no key, no user, and no bastion anywhere in this inventory:
+        <div class="code">
+          <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">inventory.yml (static form)</span><span class="lang">yaml</span></div>
+<pre><code><span class="k">all:</span>
+  <span class="k">vars:</span>
+    <span class="k">ansible_connection:</span> amazon.aws.aws_ssm
+    <span class="k">ansible_aws_ssm_region:</span> ap-south-1
+    <span class="k">ansible_aws_ssm_bucket_name:</span> june2026-bastion-ssm-654654241553   <span class="c"># file-transfer bucket</span>
+    <span class="k">ansible_aws_ssm_s3_addressing_style:</span> virtual
+    <span class="k">ansible_python_interpreter:</span> /usr/bin/python3
+  <span class="k">hosts:</span>
+    <span class="k">private1:</span> { ansible_host: <span class="s">i-035a71d3a73b36ee7</span> }    <span class="c"># EC2 instance ID, NOT 10.0.1.11</span>
+    <span class="k">private2:</span> { ansible_host: <span class="s">i-0b8de7d7a87984618</span> }</code></pre>
+        </div>
+      </li>
+      <li><b>Run the same playbook over SSM.</b> You should see the identical <code>ok:</code> lines you got in Option 1 — same automation, completely different transport:
+        <div class="term"><code><span class="p">$ </span>ansible-playbook playbook.yaml
+<span class="o">ok: [private1] =&gt; {"msg": "Reached private1 (10.0.1.11) via bastion"}</span></code></div>
+      </li>
+    </ul>
+
+    <div class="note warn"><span class="ni">🐣</span><div><b>First-boot gotcha (the script handles it for you):</b> instances launch <i>without</i> an IAM profile, so the SSM agent starts with no credentials and backs off. Attaching the profile afterward isn't enough — the agent must restart to pick up creds. The script does a plain EC2 reboot if an instance hasn't registered within 90s. To avoid this entirely, launch instances with the profile already attached.</div></div>
+
+    <div class="note info"><span class="ni">📇</span><div>Prefer the <b>dynamic</b> inventory <code>inventory.aws_ec2.yml</code> (the one <code>ansible.cfg</code> uses): it discovers instances by tag and sets the SSM vars via <code>compose</code>, so you <b>never need to edit instance IDs</b>. The static <code>inventory.yml</code> above is simpler to read, but you must paste the new IDs after every rebuild.</div></div>
+
+    <h3>How it differs from Options 1–3</h3>
+    <table class="tbl">
+      <thead><tr><th></th><th>Options 1–3 (SSH)</th><th>Option 4 (SSM)</th></tr></thead>
+      <tbody>
+        <tr><td>Transport</td><td>SSH through a bastion</td><td>SSM API + agent, over outbound 443</td></tr>
+        <tr><td>Target addressed by</td><td>private <b>IP</b></td><td><b>instance ID</b></td></tr>
+        <tr><td>Needs on target</td><td>sshd + key + port 22 (to bastion)</td><td>SSM agent + IAM role, <b>no inbound port</b></td></tr>
+        <tr><td>Bastion</td><td>required</td><td><b>none</b></td></tr>
+        <tr><td>Ansible connection</td><td><code>ssh</code></td><td><code>amazon.aws.aws_ssm</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note ok"><span class="ni">🔒</span><div>Notice there is <b>no key trap</b> here, because there is no SSH hop — the whole <code>-J</code> / <code>ProxyCommand</code> problem simply doesn't exist. Because the agent connects <i>out</i>, you have no inbound rule to keep in sync with a changing control-node IP. This is the most sealed option: the instance can have every inbound port closed and you can still manage it.</div></div>
+  </section>
+
+  <section id="compare">
+    <h2><span class="ic">📊</span>Compare what you just ran</h2>
+    <p class="lead">You've now run all three SSH options. They're the same jump — a <i>"where does the config live"</i> decision. Read down each column and check it against what you saw.</p>
+    <table class="tbl">
+      <thead><tr><th></th><th>Option 1 · ProxyCommand</th><th>Option 2 · ProxyJump + ssh config</th><th>Option 3 · ssh-add / agent</th></tr></thead>
+      <tbody>
+        <tr><td><b>Bastion's key comes from</b></td><td>inline <code>-i</code> in the command</td><td><code>IdentityFile</code> in ssh config</td><td>the ssh agent (in memory)</td></tr>
+        <tr><td><b>Everything in the inventory</b></td><td>✅</td><td>❌ (needs an ssh config file)</td><td>✅ (just <code>-J</code>)</td></tr>
+        <tr><td><b>Plain <code>ssh 10.0.1.11</code> works</b></td><td>❌</td><td>✅ (global variant)</td><td>✅ (with <code>-J</code>)</td></tr>
+        <tr><td><b>Survives logout / reboot</b></td><td>✅</td><td>✅</td><td>❌ must re-run <code>ssh-add</code></td></tr>
+      </tbody>
+    </table>
+    <div class="note info"><span class="ni">☁️</span><div><b>Option 4 · SSM sits outside this grid entirely</b> — there is no bastion, no inbound port 22, and you address the target by <b>instance ID</b> over the SSM API (outbound 443), not by IP over SSH. It needs the target enrolled in SSM (IAM role + agent) and the <code>session-manager-plugin</code> on your control node.</div></div>
+  </section>
+
+  <section id="which">
+    <h2><span class="ic">🧭</span>Which one should you reach for?</h2>
+    <table class="tbl">
+      <thead><tr><th>Pick</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td><b>Option 1 · ProxyCommand</b></td><td><b>Your default.</b> Self-contained, durable, one file. This is what the tutorial ships — reach for it unless you have a reason not to.</td></tr>
+        <tr><td><b>Option 2 · ProxyJump + ssh config</b></td><td>When you want a <i>real</i> ssh config — readable <code>ProxyJump</code>, and (global variant) plain <code>ssh 10.0.1.11</code> working too.</td></tr>
+        <tr><td><b>Option 3 · ssh-add / agent</b></td><td>Quickest for a <b>throwaway session</b>. Don't rely on it for anything you check in — it resets with your shell, as you saw when you cleared the agent.</td></tr>
+        <tr><td><b>Option 4 · SSM</b></td><td>When you <b>can't or won't open SSH at all</b> — no bastion, no inbound port. The most sealed setup, at the cost of an AWS-specific toolchain.</td></tr>
+      </tbody>
+    </table>
+    <div class="note ok"><span class="ni">✅</span><div>Options 1 and 2 are <b>durable config choices</b>. Option 3 is the quickest to type but resets with your shell. Use <b>Option 1</b> for the rest of this tutorial — a single self-contained inventory.</div></div>
+  </section>
+
+  <section id="lab">
+    <h2><span class="ic">🏗️</span>Build and rebuild the lab</h2>
+    <p class="lead">A boto3 script builds the whole VPC for you — bastion, private hosts, NAT gateway — so you can practise the jump against real AWS hosts.</p>
+
+    <h3>The values you'll be using</h3>
+    <dl class="kv">
+      <dt>bastion public IP</dt><dd><code>13.202.80.200</code> — <b>changes on every rebuild</b></dd>
+      <dt>private hosts</dt><dd><code>10.0.1.11</code>, <code>10.0.1.12</code> — fixed</dd>
+      <dt>user / key</dt><dd><code>ubuntu</code> / <code>~/Downloads/june2026.pem</code></dd>
+    </dl>
+
+    <h3>Build it, then tear it down</h3>
+    <ul class="steps">
+      <li><b>Build the lab.</b> This creates the VPC, the bastion, and the two private hosts. Note the bastion's public IP it prints — you'll need it in your inventory:
+        <div class="term"><code><span class="p">$ </span>python3 provision_bastion.py            <span class="o"># build VPC + bastion + private hosts</span></code></div>
+      </li>
+      <li><b>Tear it down when you finish.</b> Run this at the end of every session:
+        <div class="term"><code><span class="p">$ </span>python3 provision_bastion.py --destroy  <span class="o"># tear it all down</span></code></div>
+      </li>
+    </ul>
+    <div class="note warn"><span class="ni">💸</span><div>The <b>NAT gateway bills hourly</b> — run <code>--destroy</code> when you're done for the day, not just when the lab misbehaves.</div></div>
+
+    <h3>After you rebuild — update ONE line</h3>
+    <p>The bastion's public IP changes on every rebuild; the private IPs stay <code>10.0.1.11/12</code>, so that's the only edit you make. Find your option in the table and change that line:</p>
+    <table class="tbl">
+      <thead><tr><th>Option</th><th>The one line to update</th></tr></thead>
+      <tbody>
+        <tr><td>Option 1 · ProxyCommand</td><td><code>bastion_ip:</code> in <code>hosts.yml</code></td></tr>
+        <tr><td>Option 2 · ProxyJump</td><td><code>HostName</code> under <code>Host bastion-june2026</code></td></tr>
+        <tr><td>Option 3 · ssh-add</td><td>the IP in <code>ansible_ssh_common_args</code> (and re-run <code>ssh-add</code>)</td></tr>
+        <tr><td>Option 4 · SSM</td><td>nothing — the dynamic inventory finds instances by tag</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note info"><span class="ni">🧩</span><div>Open <code>playbook.yaml</code> in each option folder and compare them — they're <b>identical</b>. Each one confirms it reached the private host, installs nginx, and prints the private IP. That's your proof that only the connection method changed, never the automation.</div></div>
+
+    <div class="pill-row">
+      <span class="pill">← Tutorial 10: Tags</span>
+      <span class="pill">Next → Tutorial 12: Galaxy</span>
+      <span class="pill">Related: Inventory &amp; SSH</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ansible Mastery · Tutorial 11 — Bastion / Jump Host · Open <code>guide.html</code> in any browser.
+</footer>
+
+</body>
+</html>
